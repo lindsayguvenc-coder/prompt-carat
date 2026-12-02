@@ -97,6 +97,15 @@ t('network failure → calm error', async () => {
   assert.ok(!r.ok); assert.strictEqual(r.error, 'network error');
 });
 t('a hung request times out instead of spinning forever (run with a fast clock)', null, true);
+t('fixes Tab would paste are guarded: none for unrelated text, scrambled only if it looks like a rewrite', async () => {
+  const q = 'Write the email. Before that pick a subject line. First read my notes.';
+  const r = await sandbox(reply(flagsJson([
+    { quote: 'Potluck: Karen brings casserole.', factor: 'distractor', fix: '' + 'delete this' },
+    { quote: q, factor: 'scrambled', fix: 'Put the question first.' },
+    { quote: q + ' ', factor: 'scrambled', fix: 'First read my notes. Then pick a subject line. Then write the email.' }
+  ]))).run();
+  same(r.flags.map(f => f.fix), ['', '', 'First read my notes. Then pick a subject line. Then write the email.']);
+});
 t('no API key → no call at all', async () => {
   const sb = sandbox(reply('{}'), { pcApiKey: '' });
   const r = await sb.run();
