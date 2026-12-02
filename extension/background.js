@@ -38,6 +38,29 @@ function buildUser(draft, thread) {
   return lines.join('\n');
 }
 
+const FACTORS = ['vague', 'distractor', 'lookalike', 'bolted', 'scrambled'];
+const TIMEOUT_MS = 20000;
+const str = (v, max) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, max);
+// Treat whatever the model returns as untrusted: keep only well-formed fields, trimmed to sane sizes.
+function cleanFlags(list, on) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const f of list) {
+    if (!f || typeof f !== 'object') continue;
+    if (!FACTORS.includes(f.factor) || on[f.factor] === false) continue;
+    const quote = str(f.quote, 300);
+    if (!quote.trim()) continue;
+    out.push({
+      quote, factor: f.factor,
+      tier: ['big', 'medium', 'small'].includes(f.tier) ? f.tier : undefined,
+      confidence: ['low', 'medium', 'high'].includes(f.confidence) ? f.confidence : 'low',
+      why: str(f.why, 200), fix: str(f.fix, 300), points_to: str(f.points_to, 120)
+    });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
 function parseJson(text) {
   const s = text.indexOf('{'), e = text.lastIndexOf('}');
   if (s < 0 || e < s) throw new Error('model reply had no JSON');
@@ -55,7 +78,12 @@ async function runModel(msg) {
   usage.calls++;
   await chrome.storage.local.set({ pcUsage: usage });
 
-  const r = await fetch(API_URL, {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);   // never leave the coach stuck on "checking…"
+  let r;
+  try {
+  r = await fetch(API_URL, {
+    signal: ctrl.signal,
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -70,18 +98,24 @@ async function runModel(msg) {
       messages: [{ role: 'user', content: buildUser(msg.draft, msg.thread) }]
     })
   });
+  } catch (e) {
+    return { ok: false, error: e.name === 'AbortError' ? 'model check timed out' : 'network error', usage };
+  } finally { clearTimeout(timer); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) return { ok: false, error: `API ${r.status}: ${(j.error && j.error.message) || 'error'}`, usage };
+  if (!r.ok) {
+    const friendly = { 401: 'API key not accepted', 403: 'API key not allowed', 429: 'API rate or spending limit reached', 529: 'API busy, try again soon' }[r.status];
+    return { ok: false, error: friendly || `API error ${r.status}`, usage };
+  }
   usage.inTok += (j.usage && j.usage.input_tokens) || 0;
   usage.outTok += (j.usage && j.usage.output_tokens) || 0;
   await chrome.storage.local.set({ pcUsage: usage });
   const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   let out;
-  try { out = parseJson(text); } catch (e) { return { ok: false, error: e.message, usage }; }
-  const on = msg.factors || {};
-  const flags = (out.flags || []).filter(f => on[f.factor] !== false).slice(0, 5);
+  try { out = parseJson(text); } catch (e) { return { ok: false, error: 'model reply was not readable', usage }; }
+  const flags = cleanFlags(out && out.flags, msg.factors || {});
+  const nc = out && out.new_chat && typeof out.new_chat === 'object' ? { suggest: out.new_chat.suggest === true, why: str(out.new_chat.why, 300) } : null;
   const callTok = ((j.usage && j.usage.input_tokens) || 0) + ((j.usage && j.usage.output_tokens) || 0);
-  return { ok: true, flags, newChat: out.new_chat || null, usage, callTok };
+  return { ok: true, flags, newChat: nc, usage, callTok };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

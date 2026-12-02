@@ -41,9 +41,15 @@
   const STOP = new Set(('the and for with that this from have what about your you are was were can could would should will ' +
     'just also like make want need into then than them they there here some more most much many very really please thanks ' +
     'okay lets again still even back now one ones thing things stuff it its').split(' '));
+  function shortHash(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36).slice(0, 5);
+  }
   function keywords(text) {
     const w = (String(text || '').toLowerCase().match(/[a-z][a-z'-]{3,}/g) || []).filter(x => !STOP.has(x));
-    return [...new Set(w.map(x => x.replace(/(ing|ed|es|s)$/, '').slice(0, 6)))].slice(0, 40);
+    // Stored as short hashes, not words: topic overlap still works, but the log never holds your prompt's text.
+    return [...new Set(w.map(x => shortHash(x.replace(/(ing|ed|es|s)$/, '').slice(0, 6))))].slice(0, 40);
   }
 
   // ---------- reading your follow-ups and Claude's replies ----------
