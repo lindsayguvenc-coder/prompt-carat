@@ -8,7 +8,7 @@ const DEFAULTS = {
   sensitivity: 'normal', modelMode: 'pause', pauseMs: 2000, minModelChars: 40,
   threadChars: 40000, contextTokens: 200000, showMeter: true, newChatPct: 70, fade: true,
   model: 'claude-haiku-5-5', dailyCap: 150, heart: true,
-  noiseCap: 3, baselineN: 20, topicCut: 15, autoQuiet: true, autoQuietPct: 60, autoQuietMin: 10, randomQuietPct: 0, sparkles: true, chestOnBar: true, chestSize: 50, dragonName: DEFAULT_DRAGON
+  noiseCap: 3, baselineN: 20, topicCut: 15, autoQuiet: true, autoQuietPct: 60, autoQuietMin: 10, randomQuietPct: 0, sparkles: true, chestOnBar: true, chestSize: 50, dragonName: ''   // '' = the default name; only a name you type is saved
 };
 const $ = id => document.getElementById(id);
 const SIMPLE = ['enabled', 'showMeter', 'fade', 'heart', 'sensitivity', 'modelMode', 'pauseMs', 'model', 'dailyCap',
@@ -30,6 +30,7 @@ async function load() {
     const el = $(k);
     if (el.type === 'checkbox') el.checked = !!cfg[k]; else el.value = cfg[k];
   }
+  $('dragonName').placeholder = DEFAULT_DRAGON;
   $('apiKey').value = s.pcApiKey || '';
   $('defaultMode').value = profCfg.defaultMode || '';
   const box = $('factors'); box.textContent = '';
@@ -51,6 +52,8 @@ async function load() {
 
 // ---------- treasure ----------
 const dragonName = () => (($('dragonName') && $('dragonName').value.trim()) || (cfg && cfg.dragonName) || DEFAULT_DRAGON).slice(0, 30);
+// The default name is never saved as if you chose it, so a later default change still reaches you.
+const savedDragonName = v => (v === DEFAULT_DRAGON ? '' : v);
 const GEM_NAMES = () => Object.assign({ tanzanite: 'Tanzanite (likes)' }, Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.gem])));
 const gemColor = type => type === 'tanzanite' ? G.LIKE.color : (F[type] || {}).color || G.LIKE.color;
 function tallyOf(gems) {
@@ -140,7 +143,7 @@ function renderTreasure(tr, cap) {
     `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="chestbox">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
     `<div class="note">${tr.gems.length} of ${cap} gems in this chest</div></div>` +
     `<div class="tally">${legend || ''}${all.length ? `<br>All time: <b>${all.length}</b> gems${tr.chests.length ? `, ${tr.chests.length} full chest${tr.chests.length > 1 ? 's' : ''}` : ''}` : ''}</div></div>` +
-    `<div class="hoard">${dragonSvg()}${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>` +
+    `<div class="hoard"><div class="dragonbox"><div class="nameplate" title="Your dragon's name">${esc(dragonName())}</div>${dragonSvg()}</div>${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>` +
     `<div class="dragonname">${esc(dragonName())} is guarding ${tr.chests.length} ${tr.chests.length === 1 ? 'heap' : 'heaps'} · <a href="#" id="renameDragon">rename</a></div>`;
   const rn = document.getElementById('renameDragon');
   if (rn) rn.addEventListener('click', e => { e.preventDefault(); const el = $('dragonName'); el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); });
@@ -278,6 +281,7 @@ $('save').addEventListener('click', async () => {
     const el = $(k);
     out[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim();
   }
+  out.dragonName = savedDragonName(out.dragonName);
   out.factors = {};
   for (const k of Object.keys(F)) out.factors[k] = $('f-' + k).checked;
   const custom = {};
@@ -427,6 +431,8 @@ $('importFile').addEventListener('change', async e => {
 $('dragonName').addEventListener('input', () => {
   const el = document.querySelector('.dragonname');
   if (el && el.firstChild) el.firstChild.textContent = el.firstChild.textContent.replace(/^.*? is guarding/, dragonName() + ' is guarding');
+  const plate = document.querySelector('.nameplate');
+  if (plate) plate.textContent = dragonName();
 });
 
 load();
