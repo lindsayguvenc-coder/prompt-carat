@@ -1,5 +1,5 @@
 const F = window.PromptCoachRules.FACTORS;
-const DEFAULT_DRAGON = 'Tanzy';   // everyone can rename their own dragon in Treasure
+const DEFAULT_DRAGON = 'Sparkle-Butt';   // everyone can rename their own dragon in Treasure
 const O = window.PromptCoachOutcomes;
 const G = window.PromptCoachGems;
 const DEFAULTS = {

@@ -93,7 +93,7 @@ It's graded on participation: **every prompt you send adds a gem**, and **every 
 
 ![The dragon](docs/dragon.gif)
 
-Your dragon is called **Tanzy** until you give it a name of your own (⚙ → Treasure).
+Your dragon is called **Sparkle-Butt** until you give it a name of your own (⚙ → Treasure).
 
 Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay off automatically if your computer is set to reduce motion.
 
@@ -102,7 +102,7 @@ Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay
 ## Privacy
 
 - **Everything stays in your browser** (Chrome extension storage) on your computer. There's no server and no analytics.
-- **Your prompt text is never stored.** The log keeps a short fingerprint of each prompt, hashed keywords, which problem types it had, and counts. Details are in [SECURITY.md](SECURITY.md).
+- **Your prompt text is never stored.** The log keeps a short fingerprint of each prompt, hashed keywords, which problem types it had, and counts. Details are in [SECURITY.md](SECURITY.md) and the [privacy policy](PRIVACY.md).
 - **Your API key** sits in Chrome's extension storage, which isn't encrypted (true of most extensions), so use a key with a spending cap.
 - **The model check is the only thing that leaves your computer.** When it's on, it sends your draft plus recent messages from the chat to Anthropic's API, using your own key. Turn it off and nothing leaves.
 - **To read the whole conversation,** Prompt Carat uses the same data claude.ai loads in your signed-in tab. That data is part of claude.ai's internal plumbing, not a published feature, so it may change. If it ever breaks, Prompt Carat falls back to the messages visible on the page and marks the meter with `*`.

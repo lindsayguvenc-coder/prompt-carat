@@ -8,3 +8,5 @@ tests/e2e/.demo-profile/
 tests/e2e/demo-out/
 tests/e2e/.demo-rec/
 !dist/prompt-carat-extension.zip
+!store/prompt-carat-webstore.zip
+tests/e2e/.store-rec/

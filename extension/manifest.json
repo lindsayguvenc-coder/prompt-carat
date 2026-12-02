@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prompt Carat",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spellcheck for prompts on claude.ai, graded like a gem: each problem type is its own gem, with impact tiers and a thread-space meter. Never sends anything.",
   "permissions": [
     "storage"
