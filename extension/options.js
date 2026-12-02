@@ -1,5 +1,8 @@
 const F = window.PromptCoachRules.FACTORS;
 const DEFAULT_DRAGON = 'Sparkle-Butt';   // everyone can rename their own dragon in Treasure
+// Earlier defaults. Old copies saved these by accident when you pressed Save, so they count as "no name chosen".
+const OLD_DRAGON_DEFAULTS = ['Tanzy'];
+const chosenDragonName = v => (typeof v === 'string' && v.trim() && v.trim() !== DEFAULT_DRAGON && !OLD_DRAGON_DEFAULTS.includes(v.trim()) ? v.trim() : '');
 const O = window.PromptCoachOutcomes;
 const G = window.PromptCoachGems;
 const DEFAULTS = {
@@ -31,6 +34,7 @@ async function load() {
     if (el.type === 'checkbox') el.checked = !!cfg[k]; else el.value = cfg[k];
   }
   $('dragonName').placeholder = DEFAULT_DRAGON;
+  $('dragonName').value = chosenDragonName(cfg.dragonName) || DEFAULT_DRAGON;   // shows the real name, never blank
   $('apiKey').value = s.pcApiKey || '';
   $('defaultMode').value = profCfg.defaultMode || '';
   const box = $('factors'); box.textContent = '';
@@ -51,9 +55,8 @@ async function load() {
 }
 
 // ---------- treasure ----------
-const dragonName = () => (($('dragonName') && $('dragonName').value.trim()) || (cfg && cfg.dragonName) || DEFAULT_DRAGON).slice(0, 30);
+const dragonName = () => (($('dragonName') && $('dragonName').value.trim()) || (cfg && chosenDragonName(cfg.dragonName)) || DEFAULT_DRAGON).slice(0, 30);
 // The default name is never saved as if you chose it, so a later default change still reaches you.
-const savedDragonName = v => (v === DEFAULT_DRAGON ? '' : v);
 const GEM_NAMES = () => Object.assign({ tanzanite: 'Tanzanite (likes)' }, Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.gem])));
 const gemColor = type => type === 'tanzanite' ? G.LIKE.color : (F[type] || {}).color || G.LIKE.color;
 function tallyOf(gems) {
@@ -305,7 +308,7 @@ $('save').addEventListener('click', async () => {
     const el = $(k);
     out[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim();
   }
-  out.dragonName = savedDragonName(out.dragonName);
+  out.dragonName = chosenDragonName(out.dragonName);
   out.factors = {};
   for (const k of Object.keys(F)) out.factors[k] = $('f-' + k).checked;
   const custom = {};
