@@ -51,7 +51,8 @@
     org: null, modelTimer: null, modelBusy: false, modelStatus: '', lastModelDraft: '',
     newChat: null, lastText: '', lastEnterAt: 0, stats: null,
     profilesCfg: {}, analysis: null, project: null, projectKnown: false, pendingChatProfile: null,
-    cycle: freshCycle()
+    cycle: freshCycle(),
+    barPos: { dx: 0, dy: 0, min: false }, lastBox: null, drag: null
   };
   function freshCycle() { return { shown: new Set(), accepted: new Set(), dismissed: new Set(), maxShown: 0, coachTok: 0, rolled: false, randomQuiet: false }; }
 
@@ -181,7 +182,45 @@
     bar = div('pc-bar'); document.body.appendChild(bar);
     card.addEventListener('mousedown', e => e.preventDefault()); // keep caret in the editor
     bar.addEventListener('mousedown', e => { if (e.target.tagName !== 'SELECT') e.preventDefault(); });
+    // Move the bar: drag the grip. Double-click the grip to put it back. Position is remembered.
+    bar.addEventListener('pointerdown', e => {
+      if (!e.isTrusted || e.button !== 0 || !e.target.closest('.pc-grip')) return;
+      state.drag = { x: e.clientX, y: e.clientY, dx: state.barPos.dx, dy: state.barPos.dy, moved: false };
+    });
+    // Listen on the window while dragging (no pointer capture, so double-click still reaches the grip).
+    window.addEventListener('pointermove', e => {
+      if (!state.drag || !e.isTrusted) return;
+      const mx = e.clientX - state.drag.x, my = e.clientY - state.drag.y;
+      if (!state.drag.moved && Math.abs(mx) + Math.abs(my) < 3) return;
+      state.drag.moved = true;
+      bar.classList.add('pc-dragging');
+      state.barPos.dx = state.drag.dx + mx;
+      state.barPos.dy = state.drag.dy + my;
+      if (state.lastBox) placeBar(state.lastBox);
+    }, true);
+    const endDrag = () => {
+      if (!state.drag) return;
+      const moved = state.drag.moved;
+      state.drag = null; bar.classList.remove('pc-dragging');
+      if (moved) saveBarPos();
+    };
+    window.addEventListener('pointerup', endDrag, true);
+    window.addEventListener('pointercancel', endDrag, true);
+    bar.addEventListener('dblclick', e => {
+      if (!e.isTrusted || !e.target.closest('.pc-grip')) return;
+      state.barPos.dx = 0; state.barPos.dy = 0; saveBarPos(); refresh();
+    });
+    bar.addEventListener('click', e => {
+      if (!e.isTrusted) return;
+      if (e.target.closest('.pc-min')) { state.barPos.min = true; saveBarPos(); draw(); }
+      else if (e.target.closest('.pc-expand')) { state.barPos.min = false; saveBarPos(); draw(); }
+    });
   }
+  function saveBarPos() {
+    if (hasExt) chrome.storage.local.set({ pcBarPos: { dx: Math.round(state.barPos.dx), dy: Math.round(state.barPos.dy), min: !!state.barPos.min } });
+  }
+  const GRIP = '<span class="pc-grip" title="Drag to move the bar. Double-click to put it back.">⋮⋮</span>';
+  const MIN_BTN = '<button class="pc-min" title="Shrink the bar to a gem">–</button>';
   function div(id, cls) { const d = document.createElement('div'); if (id) d.id = id; if (cls) d.className = cls; return d; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -248,11 +287,19 @@
   }
   function drawBar(box) {
     // Don't rebuild the bar while you're choosing in its dropdown (that would close it).
-    if (bar.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') {
-      bar.style.left = box.left + 'px'; bar.style.width = box.width + 'px';
-      bar.style.top = Math.max(4, box.top - bar.offsetHeight - 6) + 'px';
+    if ((bar.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') || state.drag) {
+      placeBar(box);
       return;
     }
+    // Shrunk to a gem: just the grip and a gem with the number of underlines showing.
+    if (state.barPos.min) {
+      const n = coached() ? visibleFlags().length : 0;
+      bar.innerHTML = GRIP + `<button class="pc-expand" title="Open the Prompt Carat bar">${G.gemSvg(G.LIKE.color, 16)}${n ? ' ' + n : ''}</button>`;
+      bar.classList.add('pc-mini'); bar.classList.remove('pc-compact');
+      placeBar(box);
+      return;
+    }
+    bar.classList.remove('pc-mini');
     const cp = currentProfile();
     const srcLabel = { chat: 'this chat', project: 'Project', default: 'default' }[cp.source];
     const opts = Object.entries(cp.profiles).map(([id, p]) =>
@@ -266,12 +313,12 @@
       `<button class="pc-gear" title="Prompt Carat settings">⚙</button>`;
     const chestBtn = settings.chestOnBar && cp.mode !== 'off'
       ? `<button class="pc-chestbtn" title="Your treasure chest: ${state.treasure.gems.length} of ${settings.chestSize} gems${state.treasure.chests.length ? ', ' + state.treasure.chests.length + ' full chests on the shelf' : ''}">${G.chestSvg(16, true)} ${state.treasure.gems.length}</button>` : '';
-    let html = '';
+    let html = GRIP;
     if (!coached()) {
       const label = cp.mode === 'off' ? 'Carat: off (nothing logged)'
         : cp.mode === 'quiet' ? 'Carat: quiet (still learning)'
         : 'Carat: quiet for this prompt (random check)';
-      bar.innerHTML = `<span class="pc-modechip pc-mode-${cp.mode === 'off' ? 'off' : 'quiet'}">${label}</span>` + chestBtn + picker;
+      bar.innerHTML = GRIP + `<span class="pc-modechip pc-mode-${cp.mode === 'off' ? 'off' : 'quiet'}">${label}</span>` + chestBtn + picker + MIN_BTN;
       bar.classList.add('pc-compact');
       wireBar(); placeBar(box);
       return;
@@ -296,7 +343,7 @@
       html += `<button class="pc-check" title="Ask the model now">${state.modelBusy ? 'checking…' : 'Check'}</button>`;
       if (state.modelStatus) html += `<span class="pc-status">${esc(state.modelStatus)}</span>`;
     }
-    html += chestBtn + picker;
+    html += chestBtn + picker + MIN_BTN;
     const quiet = Object.keys(F).filter(k => quietedByGuard(k) && allFlags().some(f => f.factor === k));
     if (quiet.length) html += `<div class="pc-quietnote">Quieted (you dismiss it a lot): ${quiet.map(k => esc(F[k].label) + ' ' + state.analysis.signals[k].coach.dismissPct + '%').join(', ')}. Change in ⚙.</div>`;
     const nc = newChatAdvice();
@@ -314,11 +361,17 @@
     const chk = bar.querySelector('.pc-check');
     if (chk) chk.addEventListener('click', ev => { if (ev.isTrusted) runModel(true); });
   }
+  // Default spot is just above the text box; your drag offset is added on top, kept on screen.
   function placeBar(box) {
+    state.lastBox = box;
     bar.hidden = false;
-    bar.style.left = box.left + 'px';
-    bar.style.width = box.width + 'px';
-    bar.style.top = Math.max(4, box.top - bar.offsetHeight - 6) + 'px';
+    const auto = bar.classList.contains('pc-mini') || bar.classList.contains('pc-compact');
+    bar.style.width = auto ? 'auto' : box.width + 'px';
+    const w = bar.offsetWidth, h = bar.offsetHeight;
+    const left = box.left + state.barPos.dx;
+    const top = Math.max(4, box.top - h - 6) + state.barPos.dy;
+    bar.style.left = Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)) + 'px';
+    bar.style.top = Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)) + 'px';
   }
   // Shared controls: profile/mode picker, "use for Project", settings.
   function wireBar() {
@@ -895,7 +948,10 @@
   }, 800);
 
   loadSettings()
-    .then(() => hasExt ? chrome.storage.local.get(['pcLog', 'pcTreasure']).then(s => { state.log = s.pcLog || []; state.treasure = s.pcTreasure || { gems: [], chests: [] }; }) : null)
+    .then(() => hasExt ? chrome.storage.local.get(['pcLog', 'pcTreasure', 'pcBarPos']).then(s => {
+      state.log = s.pcLog || []; state.treasure = s.pcTreasure || { gems: [], chests: [] };
+      if (s.pcBarPos) state.barPos = { dx: Number(s.pcBarPos.dx) || 0, dy: Number(s.pcBarPos.dy) || 0, min: !!s.pcBarPos.min };
+    }) : null)
     .then(() => { attach(); fetchThread(); });
   window.__promptCoach = { state, settings: () => settings, applyFix, textModel }; // for debugging only
 })();

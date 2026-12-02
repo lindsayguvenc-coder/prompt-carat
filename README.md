@@ -64,6 +64,7 @@ The quick rules are free and run entirely in your browser. For more, add a Claud
 - **Enter is never touched.** It still sends your message exactly like normal.
 - **Thread space %** estimates how full the conversation is. When old context starts crowding out what you're asking now, it suggests starting a new chat.
 - **At most 3 underlines show at a time** (adjustable), ranked by what matters most to you right now.
+- **Move the bar** by dragging its ⋮⋮ grip if it covers something. It remembers the spot, and double-clicking the grip puts it back. The – button shrinks it to a single gem.
 
 ### Profiles and sliders
 Each profile is three sliders: **Quality** (did the answer work), **Efficiency** (how fast you get to done) and **Cost** (tokens). It comes with *Balanced*, *Get it right* and *Cost saver*, and you can add your own. Pick one from the bar's dropdown for a chat, or press **use for Project** to apply it to every chat in a claude.ai Project. A chat's own choice beats its Project's, which beats the default.
