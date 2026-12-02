@@ -1,0 +1,128 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Prompt Carat settings</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; color: #1f1d2b; background: #f6f5fb; margin: 0; padding: 16px; min-width: 420px; max-width: 980px; }
+  h1 { font-size: 18px; margin: 0 0 4px; color: #3b2f8f; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #5b5bc8; margin: 22px 0 6px; }
+  h3 { font-size: 13px; margin: 12px 0 4px; color: #3b2f8f; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .row label { flex: 1; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+  input[type=text], input[type=password], input[type=number], select { font: inherit; padding: 3px 6px; border: 1px solid #c9c3dc; border-radius: 6px; }
+  input[type=number] { width: 90px; }
+  .note { font-size: 12px; color: #6b6680; }
+  .box { background: #fff; border: 1px solid #ddd8ec; border-radius: 8px; padding: 8px 10px; }
+  button { font: inherit; border: 1px solid #b9b2d1; background: #fff; border-radius: 7px; padding: 3px 10px; cursor: pointer; }
+  table { border-collapse: collapse; font-size: 12px; width: 100%; }
+  th { text-align: left; color: #6b6680; font-weight: 600; border-bottom: 1px solid #ddd8ec; padding: 4px 6px; }
+  td { padding: 4px 6px; border-bottom: 1px solid #f0edf7; }
+  .bad { color: #8a2a1d; } .good { color: #1d5e55; }
+  .st { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+  .st-paper { background: #efedf7; } .st-early { background: #f6e9c8; } .st-calibrated { background: #dcefe9; }
+  .prof { background: #fff; border: 1px solid #ddd8ec; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .prof input[type=range] { flex: 1; } input { accent-color: #5b5bc8; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 14px; }
+  #saved { color: #1d5e55; font-size: 12px; }
+  .chestwrap { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+  .chest { width: 300px; }
+  .lid { height: 34px; margin: 0 6px; border-radius: 60px 60px 6px 6px / 34px 34px 6px 6px;
+    background: linear-gradient(#a86b33, #7a4a20); border: 2px solid #5b3a1a; border-bottom: none;
+    transform-origin: bottom center; transform: perspective(300px) rotateX(-38deg); position: relative; top: 4px; }
+  .box { min-height: 120px; border: 3px solid #5b3a1a; border-radius: 6px; padding: 8px;
+    background: linear-gradient(#3a2a4f, #241a33); display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 2px;
+    box-shadow: inset 0 0 0 4px #d9a441, inset 0 -18px 24px rgba(0,0,0,.35); }
+  .box .pc-gem { filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
+  .tally { font-size: 13px; line-height: 1.8; }
+  .hoard { display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px 0;
+    border-radius: 10px; background: linear-gradient(#efeafb, #e2dbf5 70%); border-bottom: 10px solid #6e5a8f; min-height: 150px; }
+  .heap { text-align: center; font-size: 11px; color: #5d5872; cursor: default; margin-left: -14px; }
+  .heap:first-of-type { margin-left: 0; }
+  .hoardnote { align-self: center; margin-left: 8px; }
+  .dragon { flex: none; overflow: visible; }
+  .dragon .d-body { transform-origin: 78px 120px; animation: d-breathe 3.6s ease-in-out infinite; }
+  .dragon .d-head { transform-origin: 60px 80px; animation: d-bob 3.6s ease-in-out infinite; }
+  .dragon .d-eyes { transform-origin: 63px 51px; animation: d-blink 5s infinite; }
+  .dragon .d-tail { transform-origin: 100px 112px; animation: d-swish 2.8s ease-in-out infinite; }
+  .dragon .d-wing { transform-origin: 96px 78px; animation: d-flap 3.6s ease-in-out infinite; }
+  @keyframes d-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03, 1.05); } }
+  @keyframes d-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px) rotate(-2deg); } }
+  @keyframes d-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes d-swish { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
+  @keyframes d-flap { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { .dragon * { animation: none !important; } }
+</style></head>
+<body>
+  <h1 id="title">Prompt Carat</h1>
+  <div class="note">Spellcheck for prompts, graded like a gem: <b>cut</b> (how it's put together), <b>color</b> (which kind of problem), <b>clarity</b> (the inclusions it finds), <b>carat</b> (tokens). It never sends or rewrites anything without your Tab or click.</div>
+
+  <h2>Treasure</h2>
+  <div id="treasure"></div>
+
+  <h2>Your numbers</h2>
+  <div class="row"><label for="reportProfile">Rank signals for profile</label><select id="reportProfile"></select></div>
+  <div id="summary" class="box">No tracked prompts yet.</div>
+  <h3>Does the coach help? (coached vs quiet)</h3>
+  <div id="bymode" class="box"></div>
+  <h3>Signals</h3>
+  <div id="signals" class="box"></div>
+  <div class="note">Δ = how much worse with the signal than without it, from your own prompts. Status: <b>paper</b> (fewer than 5 judged prompts, using the paper's ballpark), <b>early</b> (5 to your baseline), <b>calibrated</b> (baseline reached). Until a signal is calibrated, its priority blends the paper ballpark with your data, and your data counts for more as n grows. These show a link, not proof of cause.</div>
+  <h3>Habits by week</h3>
+  <div id="habits" class="box"></div>
+  <div class="note" id="weekly"></div>
+
+  <h2>Profiles (sliders)</h2>
+  <div class="note">How much each bucket matters. A chat's own choice wins, then its Project's, then the default here.</div>
+  <div id="profiles"></div>
+  <p><button id="addProfile">+ New profile</button></p>
+
+  <h2>On / off</h2>
+  <div class="row"><label for="enabled">Coach on (master switch, everywhere)</label><input type="checkbox" id="enabled"></div>
+  <div class="row"><label for="defaultMode">New chats with no chat or Project choice</label>
+    <select id="defaultMode"><option value="">On (default profile)</option><option value="__quiet">Quiet (still learning)</option><option value="__off">Off (nothing logged)</option></select></div>
+  <div class="row"><label for="randomQuietPct">Random quiet check: % of prompts randomly left uncoached, for a fair comparison (0 = off)</label><input type="number" id="randomQuietPct" min="0" max="50"></div>
+  <div class="note">Per chat or per Project: use the dropdown on the bar. Quiet hides underlines but keeps learning. Off reads nothing and logs nothing.</div>
+  <div class="row"><label for="showMeter">Thread-space meter</label><input type="checkbox" id="showMeter"></div>
+  <div class="row"><label for="heart">Private like (a tanzanite gem) next to each reply (stays in this browser)</label><input type="checkbox" id="heart"></div>
+  <div class="row"><label for="sparkles">Sparkles (likes and accepted fixes; off automatically if your computer is set to reduce motion)</label><input type="checkbox" id="sparkles"></div>
+  <div class="row"><label for="chestOnBar">Treasure chest on the bar</label><input type="checkbox" id="chestOnBar"></div>
+  <div class="row"><label for="chestSize">Gems per chest</label><input type="number" id="chestSize" min="5" max="500"></div>
+  <div class="row"><label for="fade">Training wheels fade (quieter underlines for habits you've dropped)</label><input type="checkbox" id="fade"></div>
+
+  <h2>Problem types</h2>
+  <div id="factors"></div>
+  <div class="row"><label for="sensitivity">How picky</label>
+    <select id="sensitivity"><option value="gentle">gentle (only clear-cut phrases)</option><option value="normal">normal</option><option value="strict">strict</option></select></div>
+
+  <h2>Calibration and noise</h2>
+  <div class="row"><label for="noiseCap">Most underlines at once</label><input type="number" id="noiseCap" min="1" max="10"></div>
+  <div class="row"><label for="baselineN">Baseline: judged prompts before a signal counts as calibrated</label><input type="number" id="baselineN" min="5"></div>
+  <div class="row"><label for="topicCut">New topic when a prompt shares less than this % of key words with the last 3</label><input type="number" id="topicCut" min="1" max="90"></div>
+  <div class="row"><label for="autoQuiet">Quiet a signal I keep dismissing</label><input type="checkbox" id="autoQuiet"></div>
+  <div class="row"><label for="autoQuietPct">…when I dismiss it more than this %</label><input type="number" id="autoQuietPct" min="10" max="100"></div>
+  <div class="row"><label for="autoQuietMin">…after it has been shown at least this many times</label><input type="number" id="autoQuietMin" min="3"></div>
+
+  <h2>Model check</h2>
+  <div class="row"><label for="modelMode">When to ask the model</label>
+    <select id="modelMode"><option value="pause">when I pause typing</option><option value="manual">only when I press Check</option><option value="off">never (rules only, free)</option></select></div>
+  <div class="row"><label for="pauseMs">Pause length (ms)</label><input type="number" id="pauseMs" min="800" step="100"></div>
+  <div class="row"><label for="model">Model</label><input type="text" id="model"></div>
+  <div class="row"><label for="apiKey">API key</label><input type="password" id="apiKey" placeholder="sk-ant-…"></div>
+  <div class="note">Stored only in this browser. Sent only to api.anthropic.com. Use a temporary key with a spending cap for testing.</div>
+  <div class="row"><label for="dailyCap">Daily check cap (hard stop)</label><input type="number" id="dailyCap" min="0"></div>
+  <div class="row"><label for="threadChars">Thread sent per check (characters)</label><input type="number" id="threadChars" min="2000" step="1000"></div>
+  <div class="note" id="usage"></div>
+
+  <h2>Thread space</h2>
+  <div class="row"><label for="contextTokens">Context window (tokens)</label><input type="number" id="contextTokens" min="10000" step="10000"></div>
+  <div class="row"><label for="newChatPct">Suggest a new chat at (%)</label><input type="number" id="newChatPct" min="10" max="100"></div>
+
+  <h2>Backup</h2>
+  <div class="note">Saves your treasure, stats, logged prompts, profiles and settings to a file on your computer. Your API key is never included.</div>
+  <p><button id="exportBtn">Export backup</button> &nbsp; <button id="importBtn">Import backup…</button> <input type="file" id="importFile" accept=".json,application/json" hidden> <span id="importMsg" class="note"></span></p>
+
+  <p><button id="save">Save</button> <span id="saved"></span> &nbsp; <button id="resetStats">Reset all logged data</button></p>
+  <script src="rules.js"></script>
+  <script src="gems.js"></script>
+  <script src="outcomes.js"></script>
+  <script src="options.js"></script>
+</body></html>

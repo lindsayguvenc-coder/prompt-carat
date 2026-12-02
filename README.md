@@ -1,0 +1,125 @@
+# 💎 Prompt Carat
+
+**A spellcheck for your prompts on claude.ai, graded like a gem.**
+
+Prompt Carat underlines the exact words in your prompt that are likely to make Claude's answer worse, while you type. Each kind of problem gets its own gem color. Press **Tab** to accept a fix. As you go, you fill a treasure chest, and a small dragon guards your hoard.
+
+![Fix card for a vague reference](docs/fix-card.png)
+
+> Graded on the 4 Cs: **cut** (how the prompt is put together), **color** (which kind of problem), **clarity** (the *inclusions* it finds), **carat** (tokens).
+
+---
+
+## What it catches
+
+The problem types come from the five "extraneous load" factors in Gupta, Liu & Zou, *Extraneous Cognitive Load in Large Language Models* (arXiv 2611.33197). In that paper, the same task scored very differently depending on how it was packaged.
+
+| Gem | Problem | Example | Paper ballpark* |
+|---|---|---|---|
+| Amethyst | **Vague reference** | "use *the latter*", "redo *it*" when *it* is 40 messages back | biggest hit: about −37 pts |
+| Citrine | **Buried question** | the ask sits above a long paste | order effects: about −31 to −34 |
+| Emerald | **Second task bolted on** | "…*also* make me a grocery list" | small: about −1 to −6 |
+| Sapphire | **Unrelated text** | a pasted chunk that shares no words with your ask | about −22 to −27 F1 |
+| Ruby | **Scrambled order** *(model check)* | steps out of the order they're needed | about −31 to −34 |
+| Pink tourmaline | **Look-alike content** *(model check)* | two similar lists or versions that are easy to confuse | about −8 to −31 |
+
+\*The paper tested open models on synthetic tasks, so these numbers are only ballpark. They show up as big / medium / small tiers and are never added together. Once you've used Prompt Carat for a while, it replaces them with your own numbers.
+
+**It doesn't flag style.** Lowercase, fragments, no punctuation and jumping between topics are all fine. It only flags real ambiguity, the kind that would leave Claude guessing.
+
+![Underlines while typing](docs/underlines.png)
+
+## Install (about 2 minutes)
+
+Prompt Carat isn't in the Chrome Web Store, so you load it yourself:
+
+1. Download this repo (green **Code** button → **Download ZIP**) and unzip it somewhere you'll keep it. Chrome runs the extension from that folder, so don't delete or move it afterward.
+2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the **`extension`** folder inside the repo.
+4. Open any claude.ai chat. A small bar appears above the text box.
+
+**To update later:** replace the folder's contents with the new version, then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept.
+
+## The model check (optional)
+
+The quick rules are free and run entirely in your browser. For more, add an Anthropic API key in ⚙. When you pause typing (or press **Check**), a model then reads your draft and the conversation. It works out what "it" or "the other one" actually points to, names the message number, and writes the fix. It also catches scrambled order and look-alike content, which the rules can't.
+
+- **Test with a temporary key that has a spending cap.**
+- A **daily check cap** (150 by default) is enforced in code: once you reach it, no more calls go out that day.
+- The default model is `claude-haiku-5-5`. You can change it in ⚙.
+
+## Using it
+
+- **Put your cursor in an underline** to open its card. **Tab** accepts the fix and **Esc** dismisses it.
+- **Enter is never touched.** It still sends your message exactly like normal.
+- **Thread space %** estimates how full the conversation is. When old context starts crowding out what you're asking now, it suggests starting a new chat.
+- **At most 3 underlines show at a time** (adjustable), ranked by what matters most to you right now.
+
+### Profiles and sliders
+Each profile is three sliders: **Quality** (did the answer work), **Efficiency** (how fast you get to done) and **Cost** (tokens). It comes with *Balanced*, *Get it right* and *Cost saver*, and you can add your own. Pick one from the bar's dropdown for a chat, or press **use for Project** to apply it to every chat in a claude.ai Project. A chat's own choice beats its Project's, which beats the default.
+
+### Quiet and Off, per chat or per Project
+- **Quiet (still learning):** no underlines, but your prompts and outcomes are still logged.
+- **Off (nothing logged):** nothing is read, checked or logged in that chat.
+- **Random quiet check** (optional): leaves a set % of prompts uncoached at random, so ⚙ → *Does the coach help?* can fairly compare coached and uncoached prompts.
+
+![Off mode](docs/off-mode.png)
+
+## Your numbers
+
+Prompt Carat logs each prompt you send with the problems it had, then attaches what happened next. It never asks you to rate anything; outcomes come from what you already do:
+
+- **Likes:** the private tanzanite gem next to each reply, claude.ai's thumbs up, or a next message like "perfect" or "thanks".
+- **Redos:** Retry, editing and resending, or a next message like "no, I meant…".
+- **Also tracked:** Claude having to ask you to clarify, Copy clicks, turns to done, and tokens per send.
+
+For each problem type, ⚙ compares prompts **with** the problem against prompts **without** it. Each type is marked *paper* (still using the paper's ballpark), *early* or *calibrated*. Calibrated takes 20 judged prompts, borrowing the habit of running 20 points before trusting a new lab QC level. These numbers show a link, not proof of cause.
+
+## Treasure 💎
+
+It's graded on participation: **every prompt you send adds a gem**, and **every liked reply adds a tanzanite**. Gems are never taken away. When a chest fills (50 gems, adjustable), it tips out into a heap in your dragon's hoard, and a new chest opens.
+
+![Treasure chest and hoard](docs/treasure.png)
+
+![The dragon](docs/dragon.gif)
+
+Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay off automatically if your computer is set to reduce motion.
+
+![Like sparkle](docs/like-sparkle.png)
+
+## Privacy
+
+- **Everything stays in your browser** (Chrome extension storage) on your computer. There's no server and no analytics.
+- **The model check is the only thing that leaves your computer.** When it's on, it sends your draft plus recent messages from the chat to Anthropic's API, using your own key. Turn it off and nothing leaves.
+- **To read the whole conversation,** Prompt Carat uses the same data claude.ai loads in your signed-in tab. That data is part of claude.ai's internal plumbing, not a published feature, so it may change. If it ever breaks, Prompt Carat falls back to the messages visible on the page and marks the meter with `*`.
+- **Off really is off:** no thread reads, no logging and no model calls in that chat.
+- **Backups:** ⚙ → *Export backup* saves your treasure, stats and settings to a file. **Your API key is never included**, and an import can't set one either.
+- **Removing the extension** deletes its data. Export a backup first if you want to keep your hoard.
+
+## Safety: hard stops in code
+
+These are enforced in code and checked by the tests:
+
+- It never sends a message, never presses Enter, never clicks claude.ai's buttons, and never inserts a line break.
+- Your text only changes on a **real** Tab key press or a real click on Accept. Fake events from scripts are refused.
+- Model suggestions are never applied on their own.
+- Switching modes (for example Off → On) only responds to a real click or key press.
+- The API key is only ever sent to `api.anthropic.com`.
+
+## Development
+
+```
+node tests/rules.test.js         # rule engine
+node tests/outcomes.test.js      # outcomes, profiles, calibration
+node tests/hardstops.test.js     # safety checks on the code itself
+cd tests/e2e && npm install && npm run build
+python3 run_test.py              # needs Playwright + Chrome (xvfb-run on Linux)
+```
+
+The browser tests load the extension into Chrome against a stand-in claude.ai page that uses a real ProseMirror editor, with the model and conversation data faked.
+
+---
+
+*Not affiliated with or endorsed by Anthropic. claude.ai can change at any time, and if it does, parts of this may stop working until updated.*
+
+Made by **Lindsay LaMere**, built with Claude. MIT License.

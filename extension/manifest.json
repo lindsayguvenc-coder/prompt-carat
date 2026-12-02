@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Prompt Carat",
+  "version": "0.9.0",
+  "description": "Spellcheck for prompts on claude.ai, graded like a gem: each problem type is its own gem, with impact tiers and a thread-space meter. Never sends anything.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://claude.ai/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*"
+      ],
+      "js": [
+        "rules.js",
+        "gems.js",
+        "outcomes.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Prompt Carat settings",
+    "default_popup": "options.html"
+  },
+  "homepage_url": "https://github.com/lindsayguvenc-coder/prompt-carat"
+}
