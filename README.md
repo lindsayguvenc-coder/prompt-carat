@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/63387675-9db1-4660-842c-650335039884
 
 **Watch the demo:** [1×](docs/demo.mp4) · [2×](docs/demo-2x.mp4) · [3×](docs/demo-3x.mp4)
 
-**[⬇ Download Prompt Carat](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip)** (free, about 60 KB). Install steps below.
+**Free.** [Install steps below](#install-about-5-minutes): GitHub Desktop is recommended because updates are then two clicks. A [plain zip download](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip) (about 60 KB) also works.
 
 > Graded on the 4 Cs: **cut** (how the prompt is put together), **color** (which kind of problem), **clarity** (the *inclusions* it finds), **carat** (tokens).
 
@@ -39,16 +39,40 @@ The problem types come from the five "extraneous load" factors in Gupta, Liu & Z
 
 ![Underlines while typing](docs/underlines.png)
 
-## Install (about 2 minutes)
+## Install (about 5 minutes)
 
-Prompt Carat isn't in the Chrome Web Store, so you load it yourself. It works in Chrome and in other Chromium browsers such as Edge, Brave and Arc.
+Prompt Carat isn't in the Chrome Web Store yet, so for now you load it yourself. Once the store approves it, installing from the Chrome Web Store will replace both ways below, and updates will arrive on their own. It works in Chrome and in other Chromium browsers such as Edge, Brave and Arc.
+
+### Recommended: GitHub Desktop (updates are Pull, then ↻)
+
+1. Install **[GitHub Desktop](https://desktop.github.com)** and open it.
+2. In GitHub Desktop, choose **File → Clone repository → URL**, paste `https://github.com/lindsayguvenc-coder/prompt-carat`, and pick a **Local path** you'll keep (not Downloads), because Chrome runs the extension from there. Click **Clone**.
+3. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the **`extension`** folder inside the `prompt-carat` folder you just cloned. Pick `extension` itself, not the `prompt-carat` folder above it.
+5. Pin the tanzanite gem from Chrome's puzzle-piece menu if you like, then open any claude.ai chat. A small bar appears above the text box.
+
+**Updating:** in GitHub Desktop, with **prompt-carat** chosen as the current repository, click **Fetch origin**, then **Pull origin** if it appears. Then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept. Don't edit files inside the cloned folder, or Pull can get stuck.
+
+### Fallback: download the zip
+
+Use this if you don't want GitHub Desktop.
 
 1. **[Download prompt-carat-extension.zip](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip)** and unzip it. You'll get a folder called `prompt-carat`. Move that folder somewhere you'll keep it (not Downloads), because Chrome runs the extension from it.
 2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the `prompt-carat` folder.
-4. Pin the tanzanite gem from Chrome's puzzle-piece menu if you like, then open any claude.ai chat. A small bar appears above the text box.
+4. Pin the tanzanite gem and open a claude.ai chat, as above.
 
-**Updating:** extensions loaded this way don't update on their own. To get a new version, download the zip again, replace the folder's contents, then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept. Watch or star this repo to hear about new versions.
+**Updating:** extensions loaded this way don't update on their own. Download the zip again, replace the folder's contents (same folder, same place), then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept. Watch or star this repo to hear about new versions.
+
+### Switching from the zip to GitHub Desktop
+
+Chrome treats an extension loaded from a different folder as a new extension, so your treasure, stats and settings don't move over by themselves. Bring them with a backup:
+
+1. In the old copy, open ⚙ and click **Export backup**. A file called `prompt-carat-backup-YYYY-MM-DD.json` goes to your browser's downloads folder.
+2. In `chrome://extensions`, click **Remove** on the old Prompt Carat card.
+3. Install with GitHub Desktop (steps above).
+4. In the new copy, open ⚙, click **Import backup…** and choose the backup file. Then click the button again (it now says *Click again to replace with this backup*) within 15 seconds.
+5. Paste your API key back into ⚙ → **Model check** and click **Save**. Backups never include the key.
 
 ## The model check (optional)
 
