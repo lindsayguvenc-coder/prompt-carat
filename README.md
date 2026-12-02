@@ -1,4 +1,6 @@
-# 💎 Prompt Carat
+<img src="docs/icon-512.png" width="72" align="left" alt="">
+
+# Prompt Carat
 
 **A spellcheck for your prompts on claude.ai, graded like a gem.**
 
@@ -6,7 +8,9 @@ Prompt Carat underlines the exact words in your prompt that are likely to make C
 
 [![30-second demo: underlines, Tab to fix, gems and the dragon's hoard (click for the full video)](docs/demo.gif)](docs/demo.mp4)
 
-*Click the animation to open the full-quality video.*
+**Watch the demo:** [1×](docs/demo.mp4) · [2×](docs/demo-2x.mp4) · [3×](docs/demo-3x.mp4)
+
+**[⬇ Download Prompt Carat](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip)** (free, about 60 KB). Install steps below.
 
 > Graded on the 4 Cs: **cut** (how the prompt is put together), **color** (which kind of problem), **clarity** (the *inclusions* it finds), **carat** (tokens).
 
@@ -14,18 +18,18 @@ Prompt Carat underlines the exact words in your prompt that are likely to make C
 
 ## What it catches
 
-The problem types come from the five "extraneous load" factors in Gupta, Liu & Zou, *Extraneous Cognitive Load in Large Language Models* (arXiv 2611.33197). In that paper, the same task scored very differently depending on how it was packaged.
+The problem types come from the five "extraneous load" factors in Gupta, Liu & Zou (Stanford), *Extraneous Cognitive Load in Large Language Models*, arXiv:2611.33197, Nov 2026 ([code and data](https://github.com/arushig100/CogLoadBench)). In that paper, the same task scored very differently depending on how it was packaged. Buried question is Prompt Carat's own addition.
 
-| Gem | Problem | Example | Paper ballpark* |
-|---|---|---|---|
-| Amethyst | **Vague reference** | "use *the latter*", "redo *it*" when *it* is 40 messages back | biggest hit: about −37 pts |
-| Citrine | **Buried question** | the ask sits above a long paste | order effects: about −31 to −34 |
-| Emerald | **Second task bolted on** | "…*also* make me a grocery list" | small: about −1 to −6 |
-| Sapphire | **Unrelated text** | a pasted chunk that shares no words with your ask | about −22 to −27 F1 |
-| Ruby | **Scrambled order** *(model check)* | steps out of the order they're needed | about −31 to −34 |
-| Pink tourmaline | **Look-alike content** *(model check)* | two similar lists or versions that are easy to confuse | about −8 to −31 |
+| Gem | Problem | Example | Paper's name | Paper ballpark* |
+|---|---|---|---|---|
+| Amethyst | **Vague reference** | "use *the latter*", "redo *it*" when *it* is 40 messages back | underspecification | biggest hit: 91% → 54% on the context task (−37) |
+| Citrine | **Buried question** | the ask sits above a long paste | *not tested directly* | closest: shuffled order, up to about −34 |
+| Emerald | **Second task bolted on** | "…*also* make me a grocery list" | task interference | small: about 0 to −7 |
+| Sapphire | **Unrelated text** | a pasted chunk that shares no words with your ask | distractor quantity | about −22 to −27 F1 on real documents |
+| Ruby | **Scrambled order** *(model check)* | steps out of the order they're needed | discontinuity | up to about −34 when fully shuffled |
+| Pink tourmaline | **Look-alike content** *(model check)* | two similar lists or versions that are easy to confuse | distractor similarity | about −8 to −31 |
 
-\*The paper tested open models on synthetic tasks, so these numbers are only ballpark. They show up as big / medium / small tiers and are never added together. Once you've used Prompt Carat for a while, it replaces them with your own numbers.
+\*Ballpark only. Most numbers come from the paper's own benchmark, run on five open-source models. The unrelated-text and real-document numbers come from real contracts and research papers (CUAD and QASPER), averaged over GPT-5, Claude Sonnet 4.5 and two open models. They show up as big / medium / small tiers and are never added together. Once you've used Prompt Carat for a while, it replaces them with your own numbers.
 
 **It doesn't flag style.** Lowercase, fragments, no punctuation and jumping between topics are all fine. It only flags real ambiguity, the kind that would leave Claude guessing.
 
@@ -33,14 +37,14 @@ The problem types come from the five "extraneous load" factors in Gupta, Liu & Z
 
 ## Install (about 2 minutes)
 
-Prompt Carat isn't in the Chrome Web Store, so you load it yourself:
+Prompt Carat isn't in the Chrome Web Store, so you load it yourself. It works in Chrome and in other Chromium browsers such as Edge, Brave and Arc.
 
-1. Download this repo (green **Code** button → **Download ZIP**) and unzip it somewhere you'll keep it. Chrome runs the extension from that folder, so don't delete or move it afterward.
+1. **[Download prompt-carat-extension.zip](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip)** and unzip it. You'll get a folder called `prompt-carat`. Move that folder somewhere you'll keep it (not Downloads), because Chrome runs the extension from it.
 2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the **`extension`** folder inside the repo.
-4. Open any claude.ai chat. A small bar appears above the text box.
+3. Click **Load unpacked** and choose the `prompt-carat` folder.
+4. Pin the tanzanite gem from Chrome's puzzle-piece menu if you like, then open any claude.ai chat. A small bar appears above the text box.
 
-**To update later:** replace the folder's contents with the new version, then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept.
+**Updating:** extensions loaded this way don't update on their own. To get a new version, download the zip again, replace the folder's contents, then press ↻ on the Prompt Carat card in `chrome://extensions`. Your gems and settings are kept. Watch or star this repo to hear about new versions.
 
 ## The model check (optional)
 
@@ -85,6 +89,8 @@ It's graded on participation: **every prompt you send adds a gem**, and **every 
 
 ![The dragon](docs/dragon.gif)
 
+Your dragon is called **Tanzy** until you give it a name of your own (⚙ → Treasure).
+
 Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay off automatically if your computer is set to reduce motion.
 
 ![Like sparkle](docs/like-sparkle.png)
@@ -120,6 +126,7 @@ node tests/outcomes.test.js      # outcomes, profiles, calibration
 node tests/hardstops.test.js     # safety checks on the code itself
 node tests/weird-answers.test.js # broken, strange or hostile model replies and API errors
 PC_API_KEY=... node tests/real-api-check.js   # 10 real scenarios against the API (needs `npm i undici`; use a temporary capped key)
+node tests/dist.test.js          # the download zip matches the extension folder (rebuild: scripts/package.sh)
 cd tests/e2e && npm install && npm run build
 python3 run_test.py              # needs Playwright + Chrome (xvfb-run on Linux)
 ```

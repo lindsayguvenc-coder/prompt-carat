@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prompt Carat",
-  "version": "0.9.1",
+  "version": "1.0.0",
   "description": "Spellcheck for prompts on claude.ai, graded like a gem: each problem type is its own gem, with impact tiers and a thread-space meter. Never sends anything.",
   "permissions": [
     "storage"
@@ -33,7 +33,17 @@
   "options_page": "options.html",
   "action": {
     "default_title": "Prompt Carat settings",
-    "default_popup": "options.html"
+    "default_popup": "options.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
-  "homepage_url": "https://github.com/lindsayguvenc-coder/prompt-carat"
+  "homepage_url": "https://github.com/lindsayguvenc-coder/prompt-carat",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }
