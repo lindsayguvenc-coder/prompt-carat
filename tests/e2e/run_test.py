@@ -402,6 +402,19 @@ with sync_playwright() as p:
   page.locator('.pc-grip').dblclick(); page.wait_for_timeout(400)
   b3 = page.locator('#pc-bar').bounding_box()
   check('double-click the grip: back to its spot', abs(b3['y'] - b0['y']) < 6 and abs(b3['x'] - b0['x']) < 6)
+  hb = page.locator('#host').bounding_box()
+  check('the bar sits above the whole text box, not on its edge', b3['y'] + b3['height'] <= hb['y'] - 2, (b3['y'] + b3['height'], hb['y']))
+  # Grab an empty spot on the bar (not a button or the dropdown) and drag
+  spot = page.evaluate('''() => { const b = document.getElementById('pc-bar').getBoundingClientRect();
+    for (let x = b.right - 8; x > b.left + 30; x -= 4) { const y = b.top + b.height / 2, el = document.elementFromPoint(x, y);
+      if (el && el.closest('#pc-bar') && !el.closest('button, select, input, a, .pc-chip')) return [x, y]; } return null; }''')
+  if spot:
+    page.mouse.move(*spot); page.mouse.down(); page.mouse.move(spot[0] - 30, spot[1] - 60, steps=8); page.mouse.up(); page.wait_for_timeout(400)
+  b4 = page.locator('#pc-bar').bounding_box()
+  check('drag from an empty spot on the bar: it moves (even though the page swallows mouse-downs)', spot and abs((b4['y'] - b3['y']) + 60) < 4 and abs((b4['x'] - b3['x']) + 30) < 4, (spot, b3['y'], b4['y']))
+  page.mouse.dblclick(spot[0] - 30, spot[1] - 60); page.wait_for_timeout(400)
+  b3 = page.locator('#pc-bar').bounding_box()
+  check('double-click an empty spot: back to its spot', abs(b3['y'] - b0['y']) < 6 and abs(b3['x'] - b0['x']) < 6)
   w_full = b3['width']
   page.locator('.pc-min').click(); page.wait_for_timeout(400)
   mini = page.locator('#pc-bar').bounding_box()
@@ -418,18 +431,21 @@ with sync_playwright() as p:
   op.goto(f'chrome-extension://{ext_id}/options.html')
   op.wait_for_timeout(800)
   check('settings page shows bucket summary, signals table, and 3 profiles with sliders',
-        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and 'Sparkle-Butt is guarding 1 heap' in op.locator('.dragonname').inner_text() and op.evaluate("getComputedStyle(document.getElementById('summary')).backgroundColor") == 'rgb(255, 255, 255)' and op.locator('#treasure .dragon').count() == 1,
+        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and 'Guarding 1 heap' in op.locator('.dragonname').inner_text() and 'Sparkle-Butt' not in op.locator('.dragonname').inner_text() and op.evaluate("getComputedStyle(document.getElementById('summary')).backgroundColor") == 'rgb(255, 255, 255)' and op.locator('#treasure .dragon').count() == 1,
         op.locator('#summary').inner_text()[:80])
-  # Dragon nameplate: sits above her, follows typing, and the default name is never saved as a choice
-  plate = op.locator('#treasure .nameplate'); dbox = op.locator('#treasure .dragon').bounding_box(); pbox = plate.bounding_box()
-  check('nameplate: shows the default name above the dragon', plate.inner_text() == 'Sparkle-Butt' and pbox['y'] + pbox['height'] <= dbox['y'] + 2, (plate.inner_text(), pbox['y'], dbox['y']))
+  # Dragon banner: her name flies on a flag above her (only there), follows typing, and the default is never saved as a choice
+  flag = op.locator('#treasure .banner .b-name'); dbox = op.locator('#treasure .dragon').bounding_box(); fbox = op.locator('#treasure .banner .b-cloth').bounding_box()
+  check('banner: flies the default name above the dragon', flag.text_content() == 'Sparkle-Butt' and fbox['y'] + fbox['height'] <= dbox['y'] + 4, (flag.text_content(), fbox['y'] + fbox['height'], dbox['y']))
+  tb = flag.bounding_box()
+  check('banner: the cloth is sized to fit the name', tb['x'] >= fbox['x'] and tb['x'] + tb['width'] <= fbox['x'] + fbox['width'], (tb, fbox))
   op.fill('#dragonName', 'Tanzy'); op.locator('#dragonName').dispatch_event('input')
-  check('nameplate: follows the name as you type', plate.inner_text() == 'Tanzy' and 'Tanzy is guarding' in op.locator('.dragonname').inner_text())
+  check('banner: follows the name as you type, and the name shows in one place only', flag.text_content() == 'Tanzy' and 'Tanzy' not in op.locator('.dragonname').inner_text())
   op.click('#save'); op.wait_for_timeout(300)
-  check('nameplate: a name you choose is saved', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == 'Tanzy')
+  check('banner: a name you choose is saved', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == 'Tanzy')
   op.fill('#dragonName', 'Sparkle-Butt'); op.click('#save'); op.wait_for_timeout(300)
-  check('nameplate: the default name is saved as blank, not as a choice', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == '')
-  op.locator('#treasure').screenshot(path=f'{OUT}/18-nameplate.png')
+  check('banner: the default name is saved as blank, not as a choice', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == '')
+  op.locator('#treasure').scroll_into_view_if_needed(); op.wait_for_timeout(200)
+  op.locator('#treasure').screenshot(path=f'{OUT}/18-banner.png')
   # Backup: export has no API key; import replaces data after a second click
   with op.expect_download() as dl:
     op.click('#exportBtn')

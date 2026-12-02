@@ -87,6 +87,29 @@ function dragonSvg() {
   </g>
 </svg>`;
 }
+// A knight's banner on a pole beside the dragon, flying her name above her head. Same soft flat style as she is.
+function bannerSvg() {
+  return `<svg class="banner" width="200" height="186" aria-hidden="true">
+  <rect x="8" y="6" width="5" height="180" rx="2.5" fill="#a0703a"/>
+  <g class="b-flag"><path class="b-cloth" d="" fill="#5b5bc8" stroke="#f2c94c" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M18 14 l3 -4 l3 4 l-3 4 Z" fill="#d8d2f6"/>
+    <text class="b-name" x="29" y="24.5" font-size="13" fill="#fff" stroke="#3d3590" stroke-width="3" paint-order="stroke"
+      stroke-linejoin="round"></text></g>
+  <circle cx="10.5" cy="6" r="4.5" fill="#f2c94c" stroke="#c99a1e" stroke-width="1"/>
+</svg>`;
+}
+// Size the cloth to the name: measure the text, then draw a swallowtail flag around it.
+function fitBanner() {
+  const t = document.querySelector('.banner .b-name'), cloth = document.querySelector('.banner .b-cloth');
+  if (!t || !cloth) return;
+  t.textContent = dragonName();
+  let len = 0;
+  try { len = t.getComputedTextLength(); } catch (e) { /* not laid out yet */ }
+  if (!len) len = t.textContent.length * 7.5;
+  const right = 14 + Math.max(60, Math.min(len + 30, 182));
+  cloth.setAttribute('d', `M13 9 H${right} L${right - 9} 20 L${right} 31 H13 Z`);
+  t.closest('svg').setAttribute('width', right + 4);
+}
 // A heap of gold with that chest's gems tumbled over it (a dome, not a pyramid).
 // Positions are seeded by the chest's date, so each heap keeps its own shape.
 function heapSvg(chest) {
@@ -143,8 +166,9 @@ function renderTreasure(tr, cap) {
     `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="chestbox">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
     `<div class="note">${tr.gems.length} of ${cap} gems in this chest</div></div>` +
     `<div class="tally">${legend || ''}${all.length ? `<br>All time: <b>${all.length}</b> gems${tr.chests.length ? `, ${tr.chests.length} full chest${tr.chests.length > 1 ? 's' : ''}` : ''}` : ''}</div></div>` +
-    `<div class="hoard"><div class="dragonbox"><div class="nameplate" title="Your dragon's name">${esc(dragonName())}</div>${dragonSvg()}</div>${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>` +
-    `<div class="dragonname">${esc(dragonName())} is guarding ${tr.chests.length} ${tr.chests.length === 1 ? 'heap' : 'heaps'} · <a href="#" id="renameDragon">rename</a></div>`;
+    `<div class="hoard"><div class="dragonbox" title="Your dragon's name">${bannerSvg()}${dragonSvg()}</div>${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>` +
+    `<div class="dragonname">Guarding ${tr.chests.length} ${tr.chests.length === 1 ? 'heap' : 'heaps'} · <a href="#" id="renameDragon">rename</a></div>`;
+  fitBanner();
   const rn = document.getElementById('renameDragon');
   if (rn) rn.addEventListener('click', e => { e.preventDefault(); const el = $('dragonName'); el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); });
 }
@@ -429,10 +453,7 @@ $('importFile').addEventListener('change', async e => {
 });
 
 $('dragonName').addEventListener('input', () => {
-  const el = document.querySelector('.dragonname');
-  if (el && el.firstChild) el.firstChild.textContent = el.firstChild.textContent.replace(/^.*? is guarding/, dragonName() + ' is guarding');
-  const plate = document.querySelector('.nameplate');
-  if (plate) plate.textContent = dragonName();
+  fitBanner();
 });
 
 load();

@@ -40,10 +40,12 @@
   .hoardnote { align-self: center; margin-left: 8px; }
   .dragonname { font-size: 13px; color: #4d4675; margin: 6px 4px 0; font-style: italic; }
   .dragon { flex: none; overflow: visible; }
-  .dragonbox { flex: none; display: flex; flex-direction: column; align-items: center; }
-  .nameplate { max-width: 150px; margin: 0 0 2px -14px; padding: 2px 12px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    background: linear-gradient(#3a2a4f, #2b1f3d); color: #f6e7b0; border: 2px solid #d9a441; box-shadow: 0 2px 0 #5b3a1a;
-    font: 600 12px/1.4 Georgia, 'Times New Roman', serif; letter-spacing: .3px; }
+  .dragonbox { flex: none; position: relative; padding: 46px 0 0 12px; }
+  .dragonbox .dragon { display: block; }
+  .banner { position: absolute; left: 0; top: 0; overflow: visible; }
+  .banner .b-name { font-family: ui-rounded, 'Arial Rounded MT Bold', 'Nunito', 'Varela Round', 'Trebuchet MS', sans-serif; font-weight: 800; letter-spacing: .2px; }
+  .banner .b-flag { transform-origin: 13px 20px; animation: b-wave 3.2s ease-in-out infinite; }
+  @keyframes b-wave { 0%,100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-3deg) scaleX(.97); } }
   .dragon .d-body { transform-origin: 78px 120px; animation: d-breathe 3.6s ease-in-out infinite; }
   .dragon .d-head { transform-origin: 60px 80px; animation: d-bob 3.6s ease-in-out infinite; }
   .dragon .d-eyes { transform-origin: 63px 51px; animation: d-blink 5s infinite; }
@@ -54,7 +56,7 @@
   @keyframes d-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
   @keyframes d-swish { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
   @keyframes d-flap { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-6deg); } }
-  @media (prefers-reduced-motion: reduce) { .dragon * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .dragon *, .banner * { animation: none !important; } }
 </style></head>
 <body>
   <h1 id="title">Prompt Carat</h1>

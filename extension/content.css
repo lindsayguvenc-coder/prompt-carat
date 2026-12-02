@@ -98,7 +98,9 @@ kbd { font: 11px ui-monospace, monospace; background: rgba(0,0,0,.08); border-ra
 .pc-chestbtn:hover .pc-chest { animation: pc-glint 1.2s ease-in-out; }
 
 /* moving and shrinking the bar */
-.pc-grip { cursor: grab; padding: 0 4px 0 2px; color: #8a84b8; font-weight: 700; letter-spacing: -3px; user-select: none; touch-action: none; }
+.pc-grip { cursor: grab; padding: 2px 7px 2px 4px; color: #8a84b8; font-size: 16px; line-height: 1; font-weight: 700; letter-spacing: -2px; user-select: none; touch-action: none; border-radius: 6px; }
+.pc-grip:hover { background: rgba(138, 132, 184, .18); }
+#pc-bar { cursor: grab; } #pc-bar button, #pc-bar select { cursor: pointer; }
 #pc-bar.pc-dragging, #pc-bar.pc-dragging .pc-grip { cursor: grabbing; }
 #pc-bar.pc-dragging { opacity: .9; box-shadow: 0 10px 30px rgba(40, 30, 80, .28); }
 .pc-min { margin-left: 2px; padding: 0 8px !important; }
