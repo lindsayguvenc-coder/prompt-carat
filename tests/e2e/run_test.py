@@ -1,4 +1,4 @@
-import json, os, re, time, sys
+import json, os, re, shutil, time, sys
 os.environ['PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS'] = '1'
 from playwright.sync_api import sync_playwright
 
@@ -84,6 +84,9 @@ def caret_into(page, word):
   i = txt.index(word) + 1
   page.keyboard.press('Control+Home')
   for _ in range(i): page.keyboard.press('ArrowRight')
+
+# Start from a clean Chrome profile every run, or leftover data from the last run breaks the checks.
+shutil.rmtree(os.path.join(HERE, '.profile'), ignore_errors=True)
 
 with sync_playwright() as p:
   ctx = p.chromium.launch_persistent_context(
@@ -417,6 +420,16 @@ with sync_playwright() as p:
   check('settings page shows bucket summary, signals table, and 3 profiles with sliders',
         'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and 'Sparkle-Butt is guarding 1 heap' in op.locator('.dragonname').inner_text() and op.evaluate("getComputedStyle(document.getElementById('summary')).backgroundColor") == 'rgb(255, 255, 255)' and op.locator('#treasure .dragon').count() == 1,
         op.locator('#summary').inner_text()[:80])
+  # Dragon nameplate: sits above her, follows typing, and the default name is never saved as a choice
+  plate = op.locator('#treasure .nameplate'); dbox = op.locator('#treasure .dragon').bounding_box(); pbox = plate.bounding_box()
+  check('nameplate: shows the default name above the dragon', plate.inner_text() == 'Sparkle-Butt' and pbox['y'] + pbox['height'] <= dbox['y'] + 2, (plate.inner_text(), pbox['y'], dbox['y']))
+  op.fill('#dragonName', 'Tanzy'); op.locator('#dragonName').dispatch_event('input')
+  check('nameplate: follows the name as you type', plate.inner_text() == 'Tanzy' and 'Tanzy is guarding' in op.locator('.dragonname').inner_text())
+  op.click('#save'); op.wait_for_timeout(300)
+  check('nameplate: a name you choose is saved', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == 'Tanzy')
+  op.fill('#dragonName', 'Sparkle-Butt'); op.click('#save'); op.wait_for_timeout(300)
+  check('nameplate: the default name is saved as blank, not as a choice', sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>s.pcSettings.dragonName)") == '')
+  op.locator('#treasure').screenshot(path=f'{OUT}/18-nameplate.png')
   # Backup: export has no API key; import replaces data after a second click
   with op.expect_download() as dl:
     op.click('#exportBtn')
