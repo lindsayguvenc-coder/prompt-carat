@@ -7,3 +7,4 @@ tests/e2e/.demo-profile/
 .DS_Store
 tests/e2e/demo-out/
 tests/e2e/.demo-rec/
+!dist/prompt-carat-extension.zip

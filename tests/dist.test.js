@@ -14,4 +14,7 @@ for (const f of files) {
 }
 const listed = execFileSync('unzip', ['-Z1', zip]).toString().split('\n').filter(x => x && !x.endsWith('/')).map(x => x.replace(/^prompt-carat\//, ''));
 assert.deepStrictEqual(listed.sort(), files.sort(), 'zip has extra or missing files');
+// The zip must actually be committed, or the README's download link 404s.
+try { execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', 'dist/prompt-carat-extension.zip'], { stdio: 'pipe' }); }
+catch (e) { assert.fail('dist/prompt-carat-extension.zip is not tracked by git (check .gitignore), so the download link would 404'); }
 console.log('ok  download zip matches the extension folder (' + files.length + ' files)\n\n1 passed');
