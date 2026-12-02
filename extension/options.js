@@ -134,7 +134,7 @@ function renderTreasure(tr, cap) {
     return `<div class="heap" title="${esc(tip)}">${heapSvg(c)}<div>#${i + 1}</div></div>`;
   }).join('');
   $('treasure').innerHTML =
-    `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="box">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
+    `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="chestbox">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
     `<div class="note">${tr.gems.length} of ${cap} gems in this chest</div></div>` +
     `<div class="tally">${legend || ''}${all.length ? `<br>All time: <b>${all.length}</b> gems${tr.chests.length ? `, ${tr.chests.length} full chest${tr.chests.length > 1 ? 's' : ''}` : ''}` : ''}</div></div>` +
     `<div class="hoard">${dragonSvg()}${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>`;

@@ -4,7 +4,9 @@
 
 Prompt Carat underlines the exact words in your prompt that are likely to make Claude's answer worse, while you type. Each kind of problem gets its own gem color. Press **Tab** to accept a fix. As you go, you fill a treasure chest, and a small dragon guards your hoard.
 
-![Fix card for a vague reference](docs/fix-card.png)
+[![30-second demo: underlines, Tab to fix, gems and the dragon's hoard (click for the full video)](docs/demo.gif)](docs/demo.mp4)
+
+*Click the animation to open the full-quality video.*
 
 > Graded on the 4 Cs: **cut** (how the prompt is put together), **color** (which kind of problem), **clarity** (the *inclusions* it finds), **carat** (tokens).
 

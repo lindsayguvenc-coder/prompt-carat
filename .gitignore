@@ -5,3 +5,5 @@ tests/e2e/.profile/
 tests/e2e/.demo-profile/
 *.zip
 .DS_Store
+tests/e2e/demo-out/
+tests/e2e/.demo-rec/

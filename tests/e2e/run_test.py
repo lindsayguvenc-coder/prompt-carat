@@ -389,7 +389,7 @@ with sync_playwright() as p:
   op.goto(f'chrome-extension://{ext_id}/options.html')
   op.wait_for_timeout(800)
   check('settings page shows bucket summary, signals table, and 3 profiles with sliders',
-        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and op.locator('#treasure .dragon').count() == 1,
+        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and op.evaluate("getComputedStyle(document.getElementById('summary')).backgroundColor") == 'rgb(255, 255, 255)' and op.locator('#treasure .dragon').count() == 1,
         op.locator('#summary').inner_text()[:80])
   # Backup: export has no API key; import replaces data after a second click
   with op.expect_download() as dl:
