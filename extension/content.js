@@ -183,10 +183,13 @@
     card.addEventListener('mousedown', e => e.preventDefault()); // keep caret in the editor
     bar.addEventListener('mousedown', e => { if (e.target.tagName !== 'SELECT') e.preventDefault(); });
     // Move the bar: drag the grip. Double-click the grip to put it back. Position is remembered.
-    bar.addEventListener('pointerdown', e => {
-      if (!e.isTrusted || e.button !== 0 || !e.target.closest('.pc-grip')) return;
+    // Grab it by the grip or any empty spot (not a button or the dropdown). Listened for on the window, first,
+    // so a page that stops clicks from reaching its own elements can't stop the drag.
+    const grabbable = t => bar.contains(t) && !t.closest('button, select, input, a, .pc-chip');
+    window.addEventListener('pointerdown', e => {
+      if (!e.isTrusted || e.button !== 0 || !bar || !grabbable(e.target)) return;
       state.drag = { x: e.clientX, y: e.clientY, dx: state.barPos.dx, dy: state.barPos.dy, moved: false };
-    });
+    }, true);
     // Listen on the window while dragging (no pointer capture, so double-click still reaches the grip).
     window.addEventListener('pointermove', e => {
       if (!state.drag || !e.isTrusted) return;
@@ -206,8 +209,8 @@
     };
     window.addEventListener('pointerup', endDrag, true);
     window.addEventListener('pointercancel', endDrag, true);
-    bar.addEventListener('dblclick', e => {
-      if (!e.isTrusted || !e.target.closest('.pc-grip')) return;
+    window.addEventListener('dblclick', e => {
+      if (!e.isTrusted || !bar || !grabbable(e.target)) return;
       state.barPos.dx = 0; state.barPos.dy = 0; saveBarPos(); refresh();
     });
     bar.addEventListener('click', e => {
@@ -219,7 +222,7 @@
   function saveBarPos() {
     if (hasExt) chrome.storage.local.set({ pcBarPos: { dx: Math.round(state.barPos.dx), dy: Math.round(state.barPos.dy), min: !!state.barPos.min } });
   }
-  const GRIP = '<span class="pc-grip" title="Drag to move the bar. Double-click to put it back.">⋮⋮</span>';
+  const GRIP = '<span class="pc-grip" title="Drag the bar (here or any empty spot) to move it. Double-click to put it back.">⋮⋮</span>';
   const MIN_BTN = '<button class="pc-min" title="Shrink the bar to a gem">–</button>';
   function div(id, cls) { const d = document.createElement('div'); if (id) d.id = id; if (cls) d.className = cls; return d; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -361,15 +364,30 @@
     const chk = bar.querySelector('.pc-check');
     if (chk) chk.addEventListener('click', ev => { if (ev.isTrusted) runModel(true); });
   }
+  // The editor is only the typing line; claude.ai draws a bordered box around it (with buttons inside).
+  // Find that outer box so the bar sits above it instead of on its top edge.
+  function composerBox(ed) {
+    const er = ed.getBoundingClientRect();
+    let best = er;
+    let n = ed.parentElement;
+    for (let i = 0; i < 8 && n && n !== document.body; i++, n = n.parentElement) {
+      const r = n.getBoundingClientRect(), cs = getComputedStyle(n);
+      if (r.width > window.innerWidth * 0.95 || r.height > Math.max(420, er.height + 300)) break; // that's the page, not the box
+      const framed = parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none' || cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
+      if (framed) best = r;
+    }
+    return best;
+  }
   // Default spot is just above the text box; your drag offset is added on top, kept on screen.
-  function placeBar(box) {
-    state.lastBox = box;
+  function placeBar(edBox) {
+    const box = state.editor ? composerBox(state.editor) : edBox;
+    state.lastBox = edBox;
     bar.hidden = false;
     const auto = bar.classList.contains('pc-mini') || bar.classList.contains('pc-compact');
     bar.style.width = auto ? 'auto' : box.width + 'px';
     const w = bar.offsetWidth, h = bar.offsetHeight;
     const left = box.left + state.barPos.dx;
-    const top = Math.max(4, box.top - h - 6) + state.barPos.dy;
+    const top = Math.max(4, box.top - h - 8) + state.barPos.dy;
     bar.style.left = Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)) + 'px';
     bar.style.top = Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)) + 'px';
   }
