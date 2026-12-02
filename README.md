@@ -117,6 +117,7 @@ node tests/rules.test.js         # rule engine
 node tests/outcomes.test.js      # outcomes, profiles, calibration
 node tests/hardstops.test.js     # safety checks on the code itself
 node tests/weird-answers.test.js # broken, strange or hostile model replies and API errors
+PC_API_KEY=... node tests/real-api-check.js   # 10 real scenarios against the API (needs `npm i undici`; use a temporary capped key)
 cd tests/e2e && npm install && npm run build
 python3 run_test.py              # needs Playwright + Chrome (xvfb-run on Linux)
 ```
