@@ -383,6 +383,32 @@ with sync_playwright() as p:
   check('master switch off: no bar, no underlines', not page.locator('#pc-bar').is_visible() and page.locator('#pc-layer .pc-hl').count() == 0)
   sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>chrome.storage.local.set({pcSettings:{...s.pcSettings, enabled:true}}))")
 
+  # 17. Move the bar: drag, remember, put back, shrink to a gem
+  page.goto(f'https://claude.ai/chat/{CONV}'); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1500)
+  page.locator('[data-testid=chat-input]').click(); page.wait_for_timeout(300)
+  b0 = page.locator('#pc-bar').bounding_box(); g = page.locator('.pc-grip').bounding_box()
+  page.mouse.move(g['x'] + g['width'] / 2, g['y'] + g['height'] / 2); page.mouse.down()
+  page.mouse.move(g['x'] + g['width'] / 2 + 40, g['y'] + g['height'] / 2 - 80, steps=8); page.mouse.up(); page.wait_for_timeout(400)
+  b1 = page.locator('#pc-bar').bounding_box()
+  check('drag the grip: the bar moves', abs((b1['y'] - b0['y']) + 80) < 4 and abs((b1['x'] - b0['x']) - 40) < 4, (b0['x'], b0['y'], b1['x'], b1['y']))
+  page.screenshot(path=f'{OUT}/17-moved.png')
+  page.reload(); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1500)
+  page.locator('[data-testid=chat-input]').click(); page.wait_for_timeout(300)
+  b2 = page.locator('#pc-bar').bounding_box()
+  check('the bar remembers where you put it', abs(b2['y'] - b1['y']) < 6 and abs(b2['x'] - b1['x']) < 6, (b1['y'], b2['y']))
+  page.locator('.pc-grip').dblclick(); page.wait_for_timeout(400)
+  b3 = page.locator('#pc-bar').bounding_box()
+  check('double-click the grip: back to its spot', abs(b3['y'] - b0['y']) < 6 and abs(b3['x'] - b0['x']) < 6)
+  w_full = b3['width']
+  page.locator('.pc-min').click(); page.wait_for_timeout(400)
+  mini = page.locator('#pc-bar').bounding_box()
+  check('minimize: the bar shrinks to a gem', mini['width'] < 140 and page.locator('.pc-expand').count() == 1, mini['width'])
+  page.screenshot(path=f'{OUT}/17-mini.png')
+  page.locator('.pc-expand').click(); page.wait_for_timeout(400)
+  check('click the gem: the full bar is back', page.locator('#pc-bar').bounding_box()['width'] > w_full - 5 and page.locator('.pc-profile').count() == 1)
+  page.locator('[data-testid=chat-input]').click(); page.keyboard.type('use the latter', delay=10); page.wait_for_timeout(400)
+  check('underlines still work after moving things around', page.locator('#pc-layer .pc-hl').count() >= 1)
+
   # 9. Settings page renders the report and profile sliders
   ext_id = sw.url.split('/')[2]
   op = ctx.new_page()

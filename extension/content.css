@@ -96,3 +96,14 @@ kbd { font: 11px ui-monospace, monospace; background: rgba(0,0,0,.08); border-ra
 
 .pc-chestbtn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .pc-chestbtn:hover .pc-chest { animation: pc-glint 1.2s ease-in-out; }
+
+/* moving and shrinking the bar */
+.pc-grip { cursor: grab; padding: 0 4px 0 2px; color: #8a84b8; font-weight: 700; letter-spacing: -3px; user-select: none; touch-action: none; }
+#pc-bar.pc-dragging, #pc-bar.pc-dragging .pc-grip { cursor: grabbing; }
+#pc-bar.pc-dragging { opacity: .9; box-shadow: 0 10px 30px rgba(40, 30, 80, .28); }
+.pc-min { margin-left: 2px; padding: 0 8px !important; }
+#pc-bar.pc-mini { width: auto !important; padding: 3px 6px; gap: 4px; }
+.pc-expand { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+#pc-bar select.pc-profile { max-width: 140px; }
+#pc-bar .pc-gear { margin-left: auto; }
+#pc-bar .pc-min { order: 0; }
