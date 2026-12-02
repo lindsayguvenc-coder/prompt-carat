@@ -8,6 +8,10 @@ Prompt Carat underlines the exact words in your prompt that are likely to make C
 
 [![30-second demo: underlines, Tab to fix, gems and the dragon's hoard (click for the full video)](docs/demo.gif)](docs/demo.mp4)
 
+
+https://github.com/user-attachments/assets/63387675-9db1-4660-842c-650335039884
+
+
 **Watch the demo:** [1×](docs/demo.mp4) · [2×](docs/demo-2x.mp4) · [3×](docs/demo-3x.mp4)
 
 **[⬇ Download Prompt Carat](https://github.com/lindsayguvenc-coder/prompt-carat/raw/main/dist/prompt-carat-extension.zip)** (free, about 60 KB). Install steps below.
