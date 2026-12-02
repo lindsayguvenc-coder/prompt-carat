@@ -42,7 +42,7 @@ Prompt Carat isn't in the Chrome Web Store, so you load it yourself:
 
 ## The model check (optional)
 
-The quick rules are free and run entirely in your browser. For more, add a Claude API key in ⚙ (you can get one from the Claude Console). When you pause typing (or press **Check**), a model then reads your draft and the conversation. It works out what "it" or "the other one" actually points to, names the message number, and writes the fix. It also catches scrambled order and look-alike content, which the rules can't.
+The quick rules are free and run entirely in your browser. For more, add a Claude API key in ⚙. It has to be a Claude key, because the model check talks to Claude's API, so a key from another AI service won't work. You can get one from the Claude Console. When you pause typing (or press **Check**), a model then reads your draft and the conversation. It works out what "it" or "the other one" actually points to, names the message number, and writes the fix. It also catches scrambled order and look-alike content, which the rules can't.
 
 - **Test with a temporary key that has a spending cap.**
 - A **daily check cap** (150 by default) is enforced in code: once you reach it, no more calls go out that day.
