@@ -90,6 +90,8 @@ Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay
 ## Privacy
 
 - **Everything stays in your browser** (Chrome extension storage) on your computer. There's no server and no analytics.
+- **Your prompt text is never stored.** The log keeps a short fingerprint of each prompt, hashed keywords, which problem types it had, and counts. Details are in [SECURITY.md](SECURITY.md).
+- **Your API key** sits in Chrome's extension storage, which isn't encrypted (true of most extensions), so use a key with a spending cap.
 - **The model check is the only thing that leaves your computer.** When it's on, it sends your draft plus recent messages from the chat to Anthropic's API, using your own key. Turn it off and nothing leaves.
 - **To read the whole conversation,** Prompt Carat uses the same data claude.ai loads in your signed-in tab. That data is part of claude.ai's internal plumbing, not a published feature, so it may change. If it ever breaks, Prompt Carat falls back to the messages visible on the page and marks the meter with `*`.
 - **Off really is off:** no thread reads, no logging and no model calls in that chat.
@@ -97,6 +99,8 @@ Likes and accepted fixes sparkle. You can switch the sparkles off, and they stay
 - **Removing the extension** deletes its data. Export a backup first if you want to keep your hoard.
 
 ## Safety: hard stops in code
+
+The full list is in [SECURITY.md](SECURITY.md).
 
 These are enforced in code and checked by the tests:
 
@@ -112,6 +116,7 @@ These are enforced in code and checked by the tests:
 node tests/rules.test.js         # rule engine
 node tests/outcomes.test.js      # outcomes, profiles, calibration
 node tests/hardstops.test.js     # safety checks on the code itself
+node tests/weird-answers.test.js # broken, strange or hostile model replies and API errors
 cd tests/e2e && npm install && npm run build
 python3 run_test.py              # needs Playwright + Chrome (xvfb-run on Linux)
 ```

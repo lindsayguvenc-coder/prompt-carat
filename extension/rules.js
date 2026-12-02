@@ -184,15 +184,29 @@
     const askText = asks.length ? asks.map(a => a.text).join(' ') : text.slice(-300);
     const keys = new Set(contentWords(askText).map(stem));
     if (keys.size < 2) return [];
-    const paras = [];
+    // Chunks: each line, but a very long single line (a paste with no line breaks) is cut into ~300-char runs of sentences.
+    const chunks = [];
     const re = /[^\n]+/g;
     let m;
     while ((m = re.exec(text))) {
-      const p = m[0];
+      if (m[0].length <= 600) { chunks.push({ start: m.index, end: m.index + m[0].length }); continue; }
+      let cs = m.index;
+      for (const s of splitSegments(m[0])) {
+        const sEnd = m.index + s.end;
+        if (sEnd - cs >= 300) { chunks.push({ start: cs, end: sEnd }); cs = sEnd; }
+      }
+      if (m.index + m[0].length - cs > 0) chunks.push({ start: cs, end: m.index + m[0].length });
+    }
+    const paras = [];
+    for (const c of chunks) {
+      const p = text.slice(c.start, c.end);
       if (p.trim().length < 80) continue;
-      if (asks.some(a => a.start >= m.index && a.end <= m.index + p.length)) continue;
-      const hit = contentWords(p).some(w => keys.has(stem(w)));
-      paras.push({ start: m.index, end: m.index + p.length, len: p.length, hit });
+      // leave out the ask itself
+      const ask = asks.find(a => a.start >= c.start && a.end <= c.end);
+      const body = ask ? (text.slice(c.start, ask.start) + text.slice(ask.end, c.end)) : p;
+      if (body.trim().length < 80) continue;
+      const hit = contentWords(body).some(w => keys.has(stem(w)));
+      paras.push({ start: c.start, end: c.end, len: body.length, hit });
     }
     const total = paras.reduce((n, p) => n + p.len, 0);
     if (!total) return [];

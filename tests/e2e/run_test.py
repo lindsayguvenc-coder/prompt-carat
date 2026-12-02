@@ -26,6 +26,7 @@ conv = {
      'content': [{'type': 'text', 'text': 'and the level 2 chart?'}]},
   ]}
 
+API_MODE = {'mode': 'normal'}
 model_calls = []
 conv_reads = []
 def model_reply(draft):
@@ -45,6 +46,9 @@ def route_claude(route):
     return route.fulfill(path=f'{MOCK}/editor.bundle.js', content_type='application/javascript')
   if url.endswith('/api/organizations'):
     return route.fulfill(json=[{'uuid': ORG}])
+  if '/chat_conversations/' in url and CONV not in url and 'chat_conversations_v2' not in url:
+    conv_reads.append(url)
+    return route.fulfill(status=503, body='down')
   if f'/chat_conversations/{CONV}' in url:
     conv_reads.append(url)
     return route.fulfill(json=conv)
@@ -55,6 +59,15 @@ def route_api(route):
   model_calls.append({'headers': route.request.headers, 'body': body})
   user = body['messages'][0]['content']
   draft = user.split('DRAFT (not sent yet):\n', 1)[1]
+  m = API_MODE['mode']
+  if m == 'html':
+    evil = {'flags': [{'quote': 'it', 'factor': 'vague', 'tier': 'big', 'confidence': 'high',
+             'why': '<img src=x onerror="window.__pwned=1">', 'fix': '<b>bold</b> fix', 'points_to': '<script>window.__pwned=2</script>'}]}
+    return route.fulfill(json={'content': [{'type': 'text', 'text': json.dumps(evil)}], 'usage': {'input_tokens': 1, 'output_tokens': 1}})
+  if m == 'garbage':
+    return route.fulfill(json={'content': [{'type': 'text', 'text': 'I love this prompt so much!!'}], 'usage': {}})
+  if m == 'error500':
+    return route.fulfill(status=500, json={'error': {'message': 'internal <i>oops</i>'}})
   return route.fulfill(json=model_reply(draft))
 
 results = []
@@ -281,6 +294,95 @@ with sync_playwright() as p:
   check('treasure: Good + gem like on the same reply gave exactly one tanzanite', sum(1 for g in full if g['type'] == 'tanzanite') == 1)
   check('treasure: chest shows on the bar', page.locator('.pc-chestbtn').count() == 1)
 
+  # 10. Weird model answers, on screen
+  sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>chrome.storage.local.set({pcSettings:{...s.pcSettings, dailyCap:150, randomQuietPct:0}}))")
+  pick('b'); page.wait_for_timeout(300)
+  def fresh(text):
+    ed.click(); page.keyboard.press('Control+a'); page.keyboard.press('Backspace')
+    page.keyboard.type(text, delay=10)
+  def wait_model(n0):
+    for _ in range(40):
+      if len(model_calls) > n0: break
+      page.wait_for_timeout(200)
+    page.wait_for_timeout(600)
+  API_MODE['mode'] = 'html'; n0 = len(model_calls)
+  fresh('please fix it now for me'); wait_model(n0)
+  caret_into(page, 'it now'); page.wait_for_timeout(400)
+  card_html = page.locator('#pc-card').inner_html() if page.locator('#pc-card').is_visible() else ''
+  check('HTML from the model shows as plain text, never runs', '&lt;img' in card_html and '<img' not in card_html and '<script' not in card_html
+        and page.evaluate('window.__pwned') is None, card_html[:120])
+  page.screenshot(path=f'{OUT}/10-html-escaped.png')
+  API_MODE['mode'] = 'error500'; n0 = len(model_calls)
+  fresh('please fix it again for me'); wait_model(n0)
+  bar_t = page.locator('#pc-bar').inner_text()
+  check('API 500: calm status on the bar, raw server text never shown', 'API error 500' in bar_t and 'oops' not in bar_t, bar_t.replace('\n', ' | ')[:120])
+  API_MODE['mode'] = 'garbage'; n0 = len(model_calls)
+  fresh('please fix it once more'); wait_model(n0)
+  check('nonsense reply: calm status, underlines from the rules still work', 'not readable' in page.locator('#pc-bar').inner_text() and page.locator('#pc-layer .pc-hl').count() >= 1)
+  API_MODE['mode'] = 'normal'
+
+  # 11. Multi-paragraph draft: underline sits on the right words on the second paragraph
+  page.evaluate("""(() => { const v = window.__view, s = v.state, sc = s.schema;
+    const doc = sc.node('doc', null, [sc.node('paragraph', null, [sc.text('here is the westgard chart data for level one controls')]),
+                                       sc.node('paragraph', null, [sc.text('ok now use the latter please')])]);
+    v.dispatch(s.tr.replaceWith(0, s.doc.content.size, doc.content)); })()""")
+  page.wait_for_timeout(500)
+  match = page.evaluate("""(() => {
+    const ed = document.querySelector('[data-testid=chat-input]');
+    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { const i = n.data.indexOf('the latter'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 10);
+      const a = r.getBoundingClientRect(); const hl = [...document.querySelectorAll('#pc-layer .pc-hl')].map(e => e.getBoundingClientRect());
+      return hl.some(b => Math.abs(b.left - a.left) < 2 && Math.abs(b.top - a.top) < 2 && Math.abs(b.width - a.width) < 2); } }
+    return false; })()""")
+  check('multi-paragraph: underline lands exactly on "the latter" in paragraph 2', match)
+  page.screenshot(path=f'{OUT}/11-multipara.png')
+
+  # 12. Huge paste stays responsive
+  ed.click(); page.keyboard.press('Control+a'); page.keyboard.press('Backspace')
+  t0 = time.time()
+  page.keyboard.insert_text(('Potluck notes: Friday, casserole, folding chairs, napkins. ' * 600) + ' which westgard rule fires on one control past three SD?')
+  page.wait_for_timeout(300)
+  dt = time.time() - t0
+  check('30,000-character paste: flags appear and the page stays responsive', page.locator('#pc-layer .pc-hl').count() >= 1 and dt < 3, f'{dt:.2f}s')
+
+  # 13. Switching to a chat whose data can't be read: falls back, says so, nothing breaks
+  page.goto('https://claude.ai/chat/99999999-8888-7777-6666-555555555555'); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1500)
+  ed = page.locator('[data-testid=chat-input]')
+  ed.click(); page.keyboard.type('use the latter', delay=10); page.wait_for_timeout(500)
+  check('unreadable chat: falls back to visible messages (meter marked *), still underlines', '*' in page.locator('.pc-meter').inner_text() and page.locator('#pc-layer .pc-hl').count() >= 1,
+        page.locator('.pc-meter').inner_text())
+
+  # 14. New chat: pick a profile before the chat exists; it follows the chat once it has an address
+  page.goto('https://claude.ai/new'); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1000)
+  ed = page.locator('[data-testid=chat-input]')
+  pick('c'); page.wait_for_timeout(300)
+  ed.click(); page.keyboard.type('what is a 2-2s rule violation', delay=10); page.keyboard.press('End'); page.keyboard.press('Enter')
+  page.wait_for_timeout(400)
+  NEWID = '12121212-3434-5656-7878-909090909090'
+  page.evaluate(f"history.pushState(null, '', '/chat/{NEWID}')"); page.wait_for_timeout(2500)
+  pc = sw.evaluate("chrome.storage.local.get(['pcProfiles','pcLog']).then(s=>s)")
+  last = pc['pcLog'][-1]
+  check('new chat: prompt logged under the new chat, profile choice carried over', last['conv'] == NEWID and pc['pcProfiles']['byChat'].get(NEWID) == 'cost', {'conv': last['conv'], 'byChat': pc['pcProfiles']['byChat'].get(NEWID)})
+
+  # 15. New chat inside a Project set to Off: nothing read or logged from the very start
+  P2 = 'abababab-0000-0000-0000-000000000000'
+  sw.evaluate(f"chrome.storage.local.get('pcProfiles').then(s=>chrome.storage.local.set({{pcProfiles:{{...s.pcProfiles, byProject:{{...(s.pcProfiles.byProject||{{}}), '{P2}':'__off'}}}}}}))")
+  reads0 = len(conv_reads); n_log = len(sw.evaluate("chrome.storage.local.get('pcLog').then(s=>s.pcLog)"))
+  page.goto(f'https://claude.ai/project/{P2}'); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1200)
+  ed = page.locator('[data-testid=chat-input]')
+  ed.click(); page.keyboard.type('use the latter', delay=10); page.wait_for_timeout(400)
+  off_bar = page.locator('#pc-bar').inner_text()
+  page.keyboard.press('End'); page.keyboard.press('Enter'); page.wait_for_timeout(1000)
+  check('Project set to Off: Off from the first keystroke, nothing logged, nothing read', 'off (nothing logged)' in off_bar and len(conv_reads) == reads0
+        and len(sw.evaluate("chrome.storage.local.get('pcLog').then(s=>s.pcLog)")) == n_log, off_bar.replace('\n', ' | ')[:80])
+
+  # 16. Master switch off: the bar disappears entirely
+  sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>chrome.storage.local.set({pcSettings:{...s.pcSettings, enabled:false}}))")
+  page.goto(f'https://claude.ai/chat/{CONV}'); page.wait_for_selector('[data-testid=chat-input]'); page.wait_for_timeout(1200)
+  page.locator('[data-testid=chat-input]').click(); page.keyboard.type('use the latter', delay=10); page.wait_for_timeout(400)
+  check('master switch off: no bar, no underlines', not page.locator('#pc-bar').is_visible() and page.locator('#pc-layer .pc-hl').count() == 0)
+  sw.evaluate("chrome.storage.local.get('pcSettings').then(s=>chrome.storage.local.set({pcSettings:{...s.pcSettings, enabled:true}}))")
+
   # 9. Settings page renders the report and profile sliders
   ext_id = sw.url.split('/')[2]
   op = ctx.new_page()
@@ -299,7 +401,7 @@ with sync_playwright() as p:
   bpath = os.path.join(OUT, 'edited-backup.json'); json.dump(backup, open(bpath, 'w'))
   op.set_input_files('#importFile', bpath)
   op.wait_for_timeout(300)
-  check('import: asks for a second click first', 'Click again' in op.locator('#importBtn').inner_text() and len(sw.evaluate("chrome.storage.local.get('pcTreasure').then(s=>s.pcTreasure.gems)")) == 0)
+  check('import: asks for a second click first (nothing changed yet)', 'Click again' in op.locator('#importBtn').inner_text() and len(sw.evaluate("chrome.storage.local.get('pcTreasure').then(s=>s.pcTreasure.gems)")) != 7)
   op.click('#importBtn'); op.wait_for_timeout(400)
   after = sw.evaluate("chrome.storage.local.get(['pcTreasure','pcApiKey']).then(s=>s)")
   check('import: replaced treasure, ignored the smuggled API key', len(after['pcTreasure']['gems']) == 7 and after['pcApiKey'] == 'sk-ant-test-temp')

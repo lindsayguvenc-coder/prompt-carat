@@ -41,4 +41,29 @@ t('backups never include the API key', () => {
   const m = opt.match(/const BACKUP_KEYS = \[([^\]]*)\]/);
   assert.ok(m && !/pcApiKey/.test(m[1]) && !/pcUsage/.test(m[1]));
 });
+t('content script only ever reads from claude.ai (GET), never writes', () => {
+  const calls = src.match(/fetch\([^)]*\)/g) || [];
+  assert.ok(calls.length >= 3);
+  for (const c of calls) assert.ok(!/method|POST|PUT|DELETE|PATCH|body/i.test(c), c);
+  assert.ok(!/method:\s*['"](POST|PUT|DELETE|PATCH)/i.test(src));
+});
+t('the prompt log never stores your prompt text (fingerprint + hashed keywords only)', () => {
+  const s = src.indexOf('const rec = {');
+  const block = src.slice(s, src.indexOf('};', s));
+  assert.ok(s > 0 && !/\btext\b\s*[,:]/.test(block.replace(/O\.normHash\(text\)|O\.keywords\(text\)|text\.length/g, '')), block);
+  const O = require('../extension/outcomes.js');
+  const kw = O.keywords('the westgard chart for level one controls');
+  assert.ok(kw.length > 0 && kw.every(k => /^[0-9a-z]{1,5}$/.test(k) && !['westg', 'chart', 'level', 'contro'].includes(k)));
+});
+t('extension asks for the fewest permissions', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'manifest.json'), 'utf8'));
+  assert.deepStrictEqual(m.permissions, ['storage']);
+  assert.deepStrictEqual(m.host_permissions.sort(), ['https://api.anthropic.com/*', 'https://claude.ai/*']);
+  assert.ok(!m.content_security_policy, 'no loosened security policy');
+});
+t('no remote code: nothing loads scripts from the internet', () => {
+  const all = ['content.js', 'background.js', 'options.js', 'options.html', 'gems.js', 'rules.js', 'outcomes.js']
+    .map(f => fs.readFileSync(path.join(__dirname, '..', 'extension', f), 'utf8')).join('\n');
+  assert.ok(!/<script[^>]+src=["']https?:/i.test(all) && !/\beval\(|new Function\(|importScripts\(/.test(all));
+});
 console.log('\n' + pass + ' passed');

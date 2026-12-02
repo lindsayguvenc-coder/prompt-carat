@@ -306,6 +306,79 @@ $('exportBtn').addEventListener('click', async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
+// Imported files are untrusted: rebuild every value from known fields with the right types.
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const clampNum = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v)) ? Math.min(hi, Math.max(lo, v)) : d;
+const ENUMS = { sensitivity: ['gentle', 'normal', 'strict'], modelMode: ['pause', 'manual', 'off'] };
+function sanitizeSettings(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, d] of Object.entries(DEFAULTS)) {
+    const v = raw[k];
+    if (k === 'factors') { out.factors = {}; for (const f of Object.keys(F)) out.factors[f] = !(v && v[f] === false); continue; }
+    if (typeof d === 'boolean' && typeof v === 'boolean') out[k] = v;
+    else if (typeof d === 'number' && typeof v === 'number' && isFinite(v)) out[k] = clampNum(v, 0, 10000000, d);
+    else if (typeof d === 'string' && typeof v === 'string') {
+      if (ENUMS[k] && !ENUMS[k].includes(v)) continue;
+      if (k === 'model' && !/^[a-z0-9.-]{1,60}$/.test(v)) continue;
+      out[k] = v.slice(0, 60);
+    }
+  }
+  return out;
+}
+function sanitizeProfiles(raw) {
+  const out = { profiles: {}, byChat: {}, byProject: {} };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, p] of Object.entries(raw.profiles || {})) {
+    if (!ID_RE.test(id) || !p || typeof p !== 'object') continue;
+    const w = p.weights || {};
+    out.profiles[id] = { name: String(p.name || id).slice(0, 40), weights: { quality: clampNum(w.quality, 0, 1, 0.5), efficiency: clampNum(w.efficiency, 0, 1, 0.5), cost: clampNum(w.cost, 0, 1, 0.5) } };
+  }
+  for (const m of ['byChat', 'byProject']) for (const [k, v] of Object.entries(raw[m] || {})) if (ID_RE.test(k) && typeof v === 'string' && ID_RE.test(v)) out[m][k] = v;
+  if (typeof raw.defaultId === 'string' && ID_RE.test(raw.defaultId)) out.defaultId = raw.defaultId;
+  if (['__quiet', '__off'].includes(raw.defaultMode)) out.defaultMode = raw.defaultMode;
+  return out;
+}
+const GEM_TYPES = () => ['tanzanite', ...Object.keys(F)];
+function sanitizeGems(list) {
+  return (Array.isArray(list) ? list : []).filter(g => g && GEM_TYPES().includes(g.type))
+    .map(g => ({ type: g.type, size: g.size === 2 ? 2 : 1, t: clampNum(g.t, 0, 1e15, 0) })).slice(0, 100000);
+}
+function sanitizeTreasure(raw) {
+  if (!raw || typeof raw !== 'object') return { gems: [], chests: [] };
+  return { gems: sanitizeGems(raw.gems), chests: (Array.isArray(raw.chests) ? raw.chests : []).filter(c => c && typeof c === 'object')
+    .map(c => ({ closedAt: clampNum(c.closedAt, 0, 1e15, 0), gems: sanitizeGems(c.gems) })).slice(0, 5000) };
+}
+const STR_LIST = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 50);
+function sanitizeLog(list) {
+  return (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object').slice(-2000).map(r => {
+    const o = {};
+    for (const k of ['conv', 'hash', 'profile', 'project', 'mode']) if (typeof r[k] === 'string') o[k] = r[k].slice(0, 64);
+    for (const k of ['t', 'len', 'tokensSent', 'fullness', 'coachTok', 'maxShown', 'replyTok']) if (typeof r[k] === 'number' && isFinite(r[k])) o[k] = r[k];
+    for (const k of ['factors', 'kw', 'shown', 'accepted', 'dismissed']) if (Array.isArray(r[k])) o[k] = STR_LIST(r[k]);
+    if (r.followed === true) o.followed = true;
+    if (r.likeGem === true) o.likeGem = true;
+    o.outcome = {};
+    for (const [k, v] of Object.entries(r.outcome || {})) if (/^[a-z]{1,20}$/.test(k) && typeof v === 'boolean') o.outcome[k] = v;
+    const sig = {};
+    for (const [k, v] of Object.entries(r.signals || {})) if (Object.keys(F).includes(k) && typeof v === 'number') sig[k] = clampNum(v, 0, 1, 0);
+    o.signals = sig;
+    return o;
+  });
+}
+function sanitizeStats(raw) {
+  const out = { weeks: {}, recent: [] };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [wk, w] of Object.entries(raw.weeks || {})) {
+    if (!/^\d{4}-W\d{2}$/.test(wk) || !w) continue;
+    const bf = {};
+    for (const k of Object.keys(F)) if (typeof (w.byFactor || {})[k] === 'number') bf[k] = w.byFactor[k];
+    out.weeks[wk] = { prompts: clampNum(w.prompts, 0, 1e9, 0), byFactor: bf };
+  }
+  out.recent = (Array.isArray(raw.recent) ? raw.recent : []).slice(-30).map(STR_LIST);
+  return out;
+}
+
 let pendingImport = null;
 $('importBtn').addEventListener('click', async () => {
   if (pendingImport) {                        // second click confirms (no press-and-hold)
@@ -323,12 +396,18 @@ $('importFile').addEventListener('change', async e => {
   e.target.value = '';
   if (!f) return;
   try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('file is too big to be a backup');
     const j = JSON.parse(await f.text());
     if (j.app !== 'prompt-carat' || !j.data) throw new Error('not a Prompt Carat backup');
+    const d = j.data;
+    if (d.pcTreasure && !(Array.isArray(d.pcTreasure.gems) && Array.isArray(d.pcTreasure.chests))) throw new Error('treasure looks damaged');
+    if (d.pcLog && !Array.isArray(d.pcLog)) throw new Error('log looks damaged');
     const clean = {};
-    for (const k of BACKUP_KEYS) if (j.data[k] !== undefined) clean[k] = j.data[k];
-    if (clean.pcTreasure && !(Array.isArray(clean.pcTreasure.gems) && Array.isArray(clean.pcTreasure.chests))) throw new Error('treasure looks damaged');
-    if (clean.pcLog && !Array.isArray(clean.pcLog)) throw new Error('log looks damaged');
+    if (d.pcTreasure) clean.pcTreasure = sanitizeTreasure(d.pcTreasure);
+    if (d.pcLog) clean.pcLog = sanitizeLog(d.pcLog);
+    if (d.pcStats) clean.pcStats = sanitizeStats(d.pcStats);
+    if (d.pcProfiles) clean.pcProfiles = sanitizeProfiles(d.pcProfiles);
+    if (d.pcSettings) clean.pcSettings = sanitizeSettings(d.pcSettings);
     pendingImport = clean;
     const gems = clean.pcTreasure ? clean.pcTreasure.gems.length + clean.pcTreasure.chests.reduce((s, c) => s + c.gems.length, 0) : 0;
     $('importMsg').textContent = `Backup from ${j.exportedAt ? j.exportedAt.slice(0, 10) : 'unknown date'}: ${gems} gems, ${(clean.pcLog || []).length} prompts. This replaces what's here now.`;

@@ -65,4 +65,14 @@ t('every flag quote matches its offsets', () => {
   const txt = 'can you redo it. also the latter one. btw fix that thing';
   for (const f of R.analyze(txt)) assert.strictEqual(txt.slice(f.start, f.end), f.quote);
 });
+t('a 50,000-character paste is analyzed fast (under 150 ms)', () => {
+  const para = 'The Westgard 1-3s rule rejects a run when one control exceeds three SD. Potluck is Friday and the casserole is back. ';
+  const big = para.repeat(Math.ceil(50000 / para.length)) + ' which rule rejects on one control past three SD?';
+  const t0 = Date.now(); R.analyze(big); const ms = Date.now() - t0;
+  assert.ok(ms < 150, ms + ' ms');
+});
+t('unrelated text inside one long line (a paste with no line breaks) is still caught', () => {
+  const txt = ('Potluck notes: Friday, casserole, folding chairs, napkins. ').repeat(60) + 'Which Westgard rule fires on one control past three SD?';
+  assert.ok(R.analyze(txt).some(f => f.factor === 'distractor'));
+});
 console.log('\n' + pass + ' passed');

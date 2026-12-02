@@ -620,7 +620,7 @@
     const now = state.lastText;
     const flags = [];
     for (const m of res.flags || []) {
-      if (!F[m.factor] || !m.quote) continue;
+      if (!Object.prototype.hasOwnProperty.call(F, m.factor) || typeof m.quote !== 'string' || !m.quote) continue;
       const i = now.indexOf(m.quote);
       if (i < 0) continue;
       flags.push({
