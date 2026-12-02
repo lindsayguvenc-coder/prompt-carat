@@ -11,7 +11,7 @@ const send = (state, dispatch) => { // mimics claude.ai: Enter sends and clears
   const u = document.createElement('div'); u.dataset.testid = 'transcript-row';
   u.innerHTML = '<div data-testid="user-message"></div>'; u.firstChild.textContent = text;
   const a = document.createElement('div'); a.dataset.testid = 'transcript-row';
-  a.innerHTML = '<div data-testid="assistant-message"><p>Reply ' + window.__sent.length + '</p><div data-testid="message-actions">' +
+  a.innerHTML = '<div data-testid="assistant-message"><p>' + (window.__nextReply || ('Reply ' + window.__sent.length)) + '</p><div data-testid="message-actions">' +
     '<button aria-label="Copy">Copy</button><button aria-label="Good response" aria-pressed="false">👍</button>' +
     '<button aria-label="Bad response" aria-pressed="false">👎</button><button aria-label="Retry">Retry</button></div></div>';
   a.querySelector('[aria-label="Good response"]').addEventListener('click', e => e.currentTarget.setAttribute('aria-pressed', 'true'));

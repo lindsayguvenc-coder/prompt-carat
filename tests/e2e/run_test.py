@@ -310,7 +310,7 @@ with sync_playwright() as p:
   caret_into(page, 'it now'); page.wait_for_timeout(400)
   card_html = page.locator('#pc-card').inner_html() if page.locator('#pc-card').is_visible() else ''
   check('HTML from the model shows as plain text, never runs', '&lt;img' in card_html and '<img' not in card_html and '<script' not in card_html
-        and page.evaluate('window.__pwned') is None, card_html[:120])
+        and page.evaluate('window.__pwned') is None, card_html[card_html.find('pc-why'):card_html.find('pc-why') + 300])
   page.screenshot(path=f'{OUT}/10-html-escaped.png')
   API_MODE['mode'] = 'error500'; n0 = len(model_calls)
   fresh('please fix it again for me'); wait_model(n0)
@@ -389,7 +389,7 @@ with sync_playwright() as p:
   op.goto(f'chrome-extension://{ext_id}/options.html')
   op.wait_for_timeout(800)
   check('settings page shows bucket summary, signals table, and 3 profiles with sliders',
-        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and op.locator('#treasure .dragon').count() == 1,
+        'prompts tracked' in op.locator('#summary').inner_text() and op.locator('#signals table tr').count() == 7 and 'Quiet (random check)' in op.locator('#bymode').inner_text() and op.locator('.prof').count() == 3 and op.locator('#treasure .hoard .heap').count() == 1 and 'Tanzy is guarding 1 heap' in op.locator('.dragonname').inner_text() and op.evaluate("getComputedStyle(document.getElementById('summary')).backgroundColor") == 'rgb(255, 255, 255)' and op.locator('#treasure .dragon').count() == 1,
         op.locator('#summary').inner_text()[:80])
   # Backup: export has no API key; import replaces data after a second click
   with op.expect_download() as dl:

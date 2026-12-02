@@ -28,16 +28,17 @@
   .lid { height: 34px; margin: 0 6px; border-radius: 60px 60px 6px 6px / 34px 34px 6px 6px;
     background: linear-gradient(#a86b33, #7a4a20); border: 2px solid #5b3a1a; border-bottom: none;
     transform-origin: bottom center; transform: perspective(300px) rotateX(-38deg); position: relative; top: 4px; }
-  .box { min-height: 120px; border: 3px solid #5b3a1a; border-radius: 6px; padding: 8px;
+  .chestbox { min-height: 120px; border: 3px solid #5b3a1a; border-radius: 6px; padding: 8px;
     background: linear-gradient(#3a2a4f, #241a33); display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 2px;
     box-shadow: inset 0 0 0 4px #d9a441, inset 0 -18px 24px rgba(0,0,0,.35); }
-  .box .pc-gem { filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
+  .chestbox .pc-gem { filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
   .tally { font-size: 13px; line-height: 1.8; }
   .hoard { display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px 0;
     border-radius: 10px; background: linear-gradient(#efeafb, #e2dbf5 70%); border-bottom: 10px solid #6e5a8f; min-height: 150px; }
   .heap { text-align: center; font-size: 11px; color: #5d5872; cursor: default; margin-left: -14px; }
   .heap:first-of-type { margin-left: 0; }
   .hoardnote { align-self: center; margin-left: 8px; }
+  .dragonname { font-size: 13px; color: #4d4675; margin: 6px 4px 0; font-style: italic; }
   .dragon { flex: none; overflow: visible; }
   .dragon .d-body { transform-origin: 78px 120px; animation: d-breathe 3.6s ease-in-out infinite; }
   .dragon .d-head { transform-origin: 60px 80px; animation: d-bob 3.6s ease-in-out infinite; }
@@ -86,6 +87,7 @@
   <div class="row"><label for="sparkles">Sparkles (likes and accepted fixes; off automatically if your computer is set to reduce motion)</label><input type="checkbox" id="sparkles"></div>
   <div class="row"><label for="chestOnBar">Treasure chest on the bar</label><input type="checkbox" id="chestOnBar"></div>
   <div class="row"><label for="chestSize">Gems per chest</label><input type="number" id="chestSize" min="5" max="500"></div>
+  <div class="row"><label for="dragonName">Your dragon's name</label><input type="text" id="dragonName" maxlength="30"></div>
   <div class="row"><label for="fade">Training wheels fade (quieter underlines for habits you've dropped)</label><input type="checkbox" id="fade"></div>
 
   <h2>Problem types</h2>

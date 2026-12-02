@@ -1,4 +1,5 @@
 const F = window.PromptCoachRules.FACTORS;
+const DEFAULT_DRAGON = 'Tanzy';   // everyone can rename their own dragon in Treasure
 const O = window.PromptCoachOutcomes;
 const G = window.PromptCoachGems;
 const DEFAULTS = {
@@ -7,11 +8,11 @@ const DEFAULTS = {
   sensitivity: 'normal', modelMode: 'pause', pauseMs: 2000, minModelChars: 40,
   threadChars: 40000, contextTokens: 200000, showMeter: true, newChatPct: 70, fade: true,
   model: 'claude-haiku-5-5', dailyCap: 150, heart: true,
-  noiseCap: 3, baselineN: 20, topicCut: 15, autoQuiet: true, autoQuietPct: 60, autoQuietMin: 10, randomQuietPct: 0, sparkles: true, chestOnBar: true, chestSize: 50
+  noiseCap: 3, baselineN: 20, topicCut: 15, autoQuiet: true, autoQuietPct: 60, autoQuietMin: 10, randomQuietPct: 0, sparkles: true, chestOnBar: true, chestSize: 50, dragonName: DEFAULT_DRAGON
 };
 const $ = id => document.getElementById(id);
 const SIMPLE = ['enabled', 'showMeter', 'fade', 'heart', 'sensitivity', 'modelMode', 'pauseMs', 'model', 'dailyCap',
-  'threadChars', 'contextTokens', 'newChatPct', 'noiseCap', 'baselineN', 'topicCut', 'autoQuiet', 'autoQuietPct', 'autoQuietMin', 'randomQuietPct', 'sparkles', 'chestOnBar', 'chestSize'];
+  'threadChars', 'contextTokens', 'newChatPct', 'noiseCap', 'baselineN', 'topicCut', 'autoQuiet', 'autoQuietPct', 'autoQuietMin', 'randomQuietPct', 'sparkles', 'chestOnBar', 'chestSize', 'dragonName'];
 const MODEL_ONLY = { scrambled: true, lookalike: true };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -19,7 +20,7 @@ let cfg, profCfg, profiles, log = [];
 
 async function load() {
   const s = await chrome.storage.local.get(['pcSettings', 'pcApiKey', 'pcStats', 'pcUsage', 'pcLog', 'pcProfiles', 'pcTreasure']);
-  renderTreasure(s.pcTreasure || { gems: [], chests: [] }, (s.pcSettings || {}).chestSize || 50);
+
   cfg = Object.assign({}, DEFAULTS, s.pcSettings || {});
   cfg.factors = Object.assign({}, DEFAULTS.factors, (s.pcSettings || {}).factors || {});
   profCfg = s.pcProfiles || {};
@@ -41,6 +42,7 @@ async function load() {
   }
   const u = s.pcUsage;
   $('usage').textContent = u ? `Today: ${u.calls} checks, ~${u.inTok.toLocaleString()} input / ${u.outTok.toLocaleString()} output tokens.` : 'No model checks yet today.';
+  renderTreasure(s.pcTreasure || { gems: [], chests: [] }, cfg.chestSize || 50);
   renderProfiles();
   renderReportProfiles();
   renderReport();
@@ -48,6 +50,7 @@ async function load() {
 }
 
 // ---------- treasure ----------
+const dragonName = () => (($('dragonName') && $('dragonName').value.trim()) || (cfg && cfg.dragonName) || DEFAULT_DRAGON).slice(0, 30);
 const GEM_NAMES = () => Object.assign({ tanzanite: 'Tanzanite (likes)' }, Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.gem])));
 const gemColor = type => type === 'tanzanite' ? G.LIKE.color : (F[type] || {}).color || G.LIKE.color;
 function tallyOf(gems) {
@@ -134,10 +137,13 @@ function renderTreasure(tr, cap) {
     return `<div class="heap" title="${esc(tip)}">${heapSvg(c)}<div>#${i + 1}</div></div>`;
   }).join('');
   $('treasure').innerHTML =
-    `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="box">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
+    `<div class="chestwrap"><div class="chest"><div class="lid"></div><div class="chestbox">${inside || '<span class="note" style="color:#cfc8e6">Empty for now. Every prompt you send adds a gem, and every like adds a tanzanite.</span>'}</div>` +
     `<div class="note">${tr.gems.length} of ${cap} gems in this chest</div></div>` +
     `<div class="tally">${legend || ''}${all.length ? `<br>All time: <b>${all.length}</b> gems${tr.chests.length ? `, ${tr.chests.length} full chest${tr.chests.length > 1 ? 's' : ''}` : ''}` : ''}</div></div>` +
-    `<div class="hoard">${dragonSvg()}${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>`;
+    `<div class="hoard">${dragonSvg()}${heaps || '<div class="note hoardnote">Fill a chest and its gems pile up here for the dragon.</div>'}</div>` +
+    `<div class="dragonname">${esc(dragonName())} is guarding ${tr.chests.length} ${tr.chests.length === 1 ? 'heap' : 'heaps'} · <a href="#" id="renameDragon">rename</a></div>`;
+  const rn = document.getElementById('renameDragon');
+  if (rn) rn.addEventListener('click', e => { e.preventDefault(); const el = $('dragonName'); el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); });
 }
 chrome.storage.onChanged.addListener(ch => {
   if (ch.pcTreasure) renderTreasure(ch.pcTreasure.newValue || { gems: [], chests: [] }, Number($('chestSize').value) || 50);
@@ -416,6 +422,11 @@ $('importFile').addEventListener('change', async e => {
   } catch (err) {
     $('importMsg').textContent = 'Could not read that file: ' + err.message;
   }
+});
+
+$('dragonName').addEventListener('input', () => {
+  const el = document.querySelector('.dragonname');
+  if (el && el.firstChild) el.firstChild.textContent = el.firstChild.textContent.replace(/^.*? is guarding/, dragonName() + ' is guarding');
 });
 
 load();

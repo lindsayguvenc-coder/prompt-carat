@@ -16,19 +16,19 @@
     },
     buried: {
       label: 'Buried question', gem: 'Citrine', color: '#e3a21a', tier: 'medium',
-      paper: 'Order effects in the paper ran about -31 to -34 pts. Putting the ask last is the cheap fix.'
+      paper: 'Not tested directly in the paper; its closest result is shuffled order (up to about -34 pts). Putting the ask last is the cheap fix.'
     },
     bolted: {
       label: 'Second task bolted on', gem: 'Emerald', color: '#119a6a', tier: 'small',
-      paper: 'Small in the paper: about -1 to -6 pts.'
+      paper: 'Small in the paper: about 0 to -7 pts.'
     },
     distractor: {
       label: 'Unrelated text', gem: 'Sapphire', color: '#1f55c0', tier: 'big',
-      paper: 'Piles of irrelevant text: about -22 to -27 F1 on real contracts and papers.'
+      paper: 'Piles of irrelevant text: about -22 to -27 F1 on real contracts and research papers.'
     },
     scrambled: {
       label: 'Scrambled order', gem: 'Ruby', color: '#c8193f', tier: 'big',
-      paper: 'About -34 math, -31 analogy in the paper.'
+      paper: 'Up to about -34 math, -31 analogy in the paper when fully shuffled.'
     },
     lookalike: {
       label: 'Look-alike content', gem: 'Pink tourmaline', color: '#e0479a', tier: 'medium',
