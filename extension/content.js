@@ -79,9 +79,22 @@
 
   // ---------- editor text model ----------
   const BLOCK = /^(P|LI|PRE|DIV|H[1-6]|BLOCKQUOTE|UL|OL)$/;
+  // Only a real chat box counts: on screen and wide enough. Pages without one (Scheduled, settings, search)
+  // can still hold a hidden or tiny editor, and the bar must not squash itself to fit that.
+  const MIN_BOX_WIDTH = 240;
+  function usableEditor(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < MIN_BOX_WIDTH || r.height <= 0) return false;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    }
+    return true;
+  }
   function findEditor() {
-    return document.querySelector('[data-testid="chat-input"]') ||
-      document.querySelector('div.ProseMirror[contenteditable="true"]');
+    const cands = [...document.querySelectorAll('[data-testid="chat-input"], div.ProseMirror[contenteditable="true"]')];
+    return cands.find(usableEditor) || null;
   }
   function textModel(root) {
     const segs = [];
@@ -231,7 +244,7 @@
     ensureUI();
     layer.textContent = '';
     const ed = state.editor;
-    if (!ed || !settings.enabled) { card.hidden = true; bar.hidden = true; return; }
+    if (!ed || !settings.enabled || !usableEditor(ed)) { card.hidden = true; bar.hidden = true; return; }
     const box = ed.getBoundingClientRect();
     const model = textModel(ed);
     if (!coached()) { state.active = null; card.hidden = true; drawBar(box); return; } // quiet / off: no underlines, no cards
@@ -940,7 +953,7 @@
 
   // ---------- wiring ----------
   function attach() {
-    const ed = findEditor();
+    const ed = state.editor && usableEditor(state.editor) ? state.editor : findEditor();
     if (ed === state.editor) return;
     state.editor = ed;
     if (!ed) { refresh(); return; }

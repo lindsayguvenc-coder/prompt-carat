@@ -310,8 +310,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
   API_MODE['mode'] = 'html'; n0 = len(model_calls)
   fresh('please fix it now for me'); wait_model(n0)
-  caret_into(page, 'it now'); page.wait_for_timeout(400)
-  card_html = page.locator('#pc-card').inner_html() if page.locator('#pc-card').is_visible() else ''
+  card_html = ''
+  for _ in range(25):   # wait for the model's answer to reach the card, not a fixed delay
+    caret_into(page, 'it now'); page.wait_for_timeout(200)
+    card_html = page.locator('#pc-card').inner_html() if page.locator('#pc-card').is_visible() else ''
+    if '&lt;img' in card_html: break
   check('HTML from the model shows as plain text, never runs', '&lt;img' in card_html and '<img' not in card_html and '<script' not in card_html
         and page.evaluate('window.__pwned') is None, card_html[card_html.find('pc-why'):card_html.find('pc-why') + 300])
   page.screenshot(path=f'{OUT}/10-html-escaped.png')
@@ -415,6 +418,15 @@ with sync_playwright() as p:
   page.mouse.dblclick(spot[0] - 30, spot[1] - 60); page.wait_for_timeout(400)
   b3 = page.locator('#pc-bar').bounding_box()
   check('double-click an empty spot: back to its spot', abs(b3['y'] - b0['y']) < 6 and abs(b3['x'] - b0['x']) < 6)
+  # A page with no chat box (or only a hidden/tiny editor) must not show a squashed bar
+  page.evaluate("document.getElementById('host').style.display='none'"); page.wait_for_timeout(1200)
+  check('no visible chat box: the bar hides', not page.locator('#pc-bar').is_visible())
+  page.evaluate("const t=document.createElement('div'); t.id='tiny'; t.className='ProseMirror'; t.contentEditable='true'; t.style.cssText='width:90px;height:20px;position:fixed;left:10px;top:10px'; document.body.appendChild(t)")
+  page.wait_for_timeout(1200)
+  check('only a tiny editor on the page: the bar stays hidden', not page.locator('#pc-bar').is_visible())
+  page.evaluate("document.getElementById('tiny').remove(); document.getElementById('host').style.display=''"); page.wait_for_timeout(1200)
+  b5 = page.locator('#pc-bar').bounding_box()
+  check('chat box back: the bar comes back at full width', page.locator('#pc-bar').is_visible() and b5 and abs(b5['width'] - b3['width']) < 4, (b5, b3['width']))
   w_full = b3['width']
   page.locator('.pc-min').click(); page.wait_for_timeout(400)
   mini = page.locator('#pc-bar').bounding_box()
